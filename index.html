@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The SWAP Champion Plan | 50k to 50 Miles</title>
+<style>
+  /* ── Reset & Base ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-deep:    #1a1610;
+    --bg-mid:     #2d2416;
+    --bg-card:    #2a2015;
+    --trail-sand: #c4a265;
+    --trail-gold: #d4b96a;
+    --forest:     #4a7c59;
+    --forest-lt:  #5a8c69;
+    --sage:       #8b9d7a;
+    --amber:      #d4915e;
+    --copper:     #b87333;
+    --olive:      #7a8b5a;
+    --brown:      #8b7355;
+    --cream:      #f0e6d3;
+    --cream-dim:  #e8dcc8;
+    --cream-muted:#b8a88a;
+    --red-race:   #c0392b;
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg-deep);
+    color: var(--cream);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* ── Hero ── */
+  .hero {
+    text-align: center;
+    padding: 60px 20px 40px;
+    background: linear-gradient(180deg, #0f0d08 0%, var(--bg-deep) 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: radial-gradient(ellipse at 50% 30%, rgba(196,162,101,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-title {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    background: linear-gradient(135deg, var(--trail-gold), var(--cream), var(--trail-sand));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+  }
+  .hero-subtitle {
+    font-size: clamp(1.1rem, 2.5vw, 1.6rem);
+    font-weight: 300;
+    color: var(--cream-dim);
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .hero-note {
+    font-size: 0.85rem;
+    color: var(--cream-muted);
+    max-width: 600px;
+    margin: 0 auto 30px;
+    font-style: italic;
+  }
+
+  /* ── Race Date Picker ── */
+  .race-date-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .race-date-section label {
+    font-size: 0.9rem;
+    color: var(--trail-sand);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-weight: 600;
+  }
+  .race-date-section input[type="date"] {
+    background: var(--bg-card);
+    border: 1px solid var(--brown);
+    color: var(--cream);
+    padding: 10px 18px;
+    font-size: 1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .race-date-section input[type="date"]:focus {
+    outline: none;
+    border-color: var(--trail-gold);
+    box-shadow: 0 0 0 2px rgba(196,162,101,0.3);
+  }
+  .countdown-info {
+    display: flex;
+    gap: 30px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 8px;
+  }
+  .countdown-badge {
+    background: rgba(196,162,101,0.1);
+    border: 1px solid rgba(196,162,101,0.25);
+    border-radius: 8px;
+    padding: 8px 20px;
+    font-size: 0.95rem;
+    color: var(--trail-gold);
+    display: none;
+  }
+  .countdown-badge.visible { display: block; }
+  .countdown-badge strong {
+    font-size: 1.3rem;
+    margin-right: 4px;
+  }
+
+  /* ── Progress Bar ── */
+  .progress-section {
+    text-align: center;
+    padding: 10px 20px 5px;
+  }
+  .progress-label {
+    font-size: 0.8rem;
+    color: var(--cream-muted);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+  .progress-bar-track {
+    max-width: 500px;
+    margin: 0 auto;
+    height: 6px;
+    background: rgba(139,115,85,0.3);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--forest), var(--trail-gold));
+    border-radius: 3px;
+    transition: width 0.6s ease;
+    width: 0%;
+  }
+  .progress-pct {
+    font-size: 0.85rem;
+    color: var(--trail-sand);
+    margin-top: 6px;
+  }
+
+  /* ── Trail Map ── */
+  .trail-section {
+    padding: 30px 20px 20px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .trail-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    position: relative;
+  }
+  .trail-svg {
+    width: 100%;
+    min-width: 900px;
+    height: 320px;
+    display: block;
+  }
+  .trail-path-bg {
+    fill: none;
+    stroke: rgba(139,115,85,0.25);
+    stroke-width: 8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .trail-path-fill {
+    fill: none;
+    stroke: url(#trailGradient);
+    stroke-width: 8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: stroke-dashoffset 0.8s ease;
+  }
+  .phase-label {
+    font-size: 11px;
+    fill: var(--cream-muted);
+    text-anchor: middle;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .week-marker {
+    cursor: pointer;
+  }
+  .week-marker:hover circle.marker-bg {
+    filter: drop-shadow(0 0 8px rgba(212,185,106,0.7));
+  }
+  .week-marker circle.marker-bg {
+    fill: var(--bg-card);
+    stroke: var(--brown);
+    stroke-width: 2;
+    transition: all 0.3s ease;
+  }
+  .week-marker.completed circle.marker-bg {
+    fill: var(--forest);
+    stroke: var(--forest-lt);
+  }
+  .week-marker.current circle.marker-bg {
+    fill: var(--trail-gold);
+    stroke: var(--trail-sand);
+    animation: pulse-glow 2s ease-in-out infinite;
+  }
+  .week-marker.future circle.marker-bg {
+    opacity: 0.5;
+  }
+  .week-marker text {
+    fill: var(--cream);
+    font-size: 12px;
+    font-weight: 700;
+    text-anchor: middle;
+    dominant-baseline: central;
+    pointer-events: none;
+  }
+  .week-marker.current text { fill: var(--bg-deep); }
+
+  @keyframes pulse-glow {
+    0%, 100% { filter: drop-shadow(0 0 4px rgba(212,185,106,0.4)); }
+    50%      { filter: drop-shadow(0 0 12px rgba(212,185,106,0.8)); }
+  }
+
+  /* Finish flag */
+  .finish-flag {
+    font-size: 18px;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+
+  /* ── Week Detail Panel ── */
+  .week-panel {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px 40px;
+    display: none;
+  }
+  .week-panel.open { display: block; animation: slideIn 0.4s ease; }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .week-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+  .week-number {
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: var(--trail-gold);
+  }
+  .week-phase {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-weight: 600;
+  }
+  .phase-base    { background: rgba(74,124,89,0.2); color: var(--forest-lt); border: 1px solid rgba(74,124,89,0.4); }
+  .phase-strength{ background: rgba(212,145,94,0.15); color: var(--amber); border: 1px solid rgba(212,145,94,0.35); }
+  .phase-peak    { background: rgba(184,115,51,0.15); color: var(--copper); border: 1px solid rgba(184,115,51,0.35); }
+  .phase-taper   { background: rgba(139,115,85,0.2); color: var(--trail-sand); border: 1px solid rgba(139,115,85,0.4); }
+
+  .week-summary {
+    color: var(--cream-muted);
+    font-size: 0.9rem;
+    margin-bottom: 20px;
+    font-style: italic;
+  }
+
+  .close-panel-btn {
+    margin-left: auto;
+    background: none;
+    border: 1px solid var(--brown);
+    color: var(--cream-muted);
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: all 0.2s;
+  }
+  .close-panel-btn:hover {
+    border-color: var(--trail-sand);
+    color: var(--cream);
+  }
+
+  /* ── Day Cards Grid ── */
+  .days-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 14px;
+  }
+
+  .day-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(139,115,85,0.2);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .day-card:hover { border-color: rgba(139,115,85,0.45); }
+  .day-card.completed-day { border-color: rgba(74,124,89,0.4); }
+
+  .day-card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .day-check {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--brown);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: transparent;
+  }
+  .day-check:hover { border-color: var(--forest-lt); }
+  .day-check.checked {
+    background: var(--forest);
+    border-color: var(--forest-lt);
+  }
+  .day-check.checked::after {
+    content: '';
+    width: 6px;
+    height: 10px;
+    border: solid var(--cream);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    margin-top: -2px;
+  }
+  .day-name {
+    font-weight: 700;
+    font-size: 0.95rem;
+    min-width: 36px;
+  }
+  .day-type-badge {
+    font-size: 0.7rem;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+  .badge-rest       { background: rgba(139,115,85,0.25); color: var(--brown); border: 1px solid rgba(139,115,85,0.3); }
+  .badge-easy       { background: rgba(139,157,122,0.2); color: var(--sage); border: 1px solid rgba(139,157,122,0.3); }
+  .badge-speed      { background: rgba(212,145,94,0.18); color: var(--amber); border: 1px solid rgba(212,145,94,0.3); }
+  .badge-long       { background: rgba(74,124,89,0.2); color: var(--forest-lt); border: 1px solid rgba(74,124,89,0.3); }
+  .badge-cross      { background: rgba(122,139,90,0.2); color: var(--olive); border: 1px solid rgba(122,139,90,0.3); }
+  .badge-threshold  { background: rgba(184,115,51,0.18); color: var(--copper); border: 1px solid rgba(184,115,51,0.3); }
+  .badge-race       { background: rgba(192,57,43,0.2); color: #e74c3c; border: 1px solid rgba(192,57,43,0.3); }
+  .badge-celebrate  { background: rgba(212,185,106,0.2); color: var(--trail-gold); border: 1px solid rgba(212,185,106,0.3); }
+
+  .day-summary {
+    font-size: 0.82rem;
+    color: var(--cream-muted);
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .expand-arrow {
+    color: var(--brown);
+    transition: transform 0.3s;
+    flex-shrink: 0;
+    font-size: 0.8rem;
+  }
+  .day-card.expanded .expand-arrow { transform: rotate(180deg); }
+
+  .day-card-details {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease, padding 0.3s ease;
+    padding: 0 16px;
+    border-top: 1px solid transparent;
+  }
+  .day-card.expanded .day-card-details {
+    max-height: 800px;
+    padding: 14px 16px 16px;
+    border-top-color: rgba(139,115,85,0.15);
+  }
+  .day-card-details p {
+    font-size: 0.88rem;
+    color: var(--cream-dim);
+    margin-bottom: 10px;
+    line-height: 1.65;
+  }
+  .day-card-details p:last-child { margin-bottom: 0; }
+
+  .strength-tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(122,139,90,0.2);
+    color: var(--olive);
+    border: 1px solid rgba(122,139,90,0.25);
+    margin-top: 6px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* ── Footer ── */
+  .footer {
+    text-align: center;
+    padding: 60px 20px 50px;
+    position: relative;
+  }
+  .footer-mountain {
+    width: 100%;
+    max-width: 800px;
+    height: 60px;
+    margin: 0 auto 30px;
+    display: block;
+  }
+  .footer-text {
+    font-size: clamp(1.4rem, 3.5vw, 2.2rem);
+    font-weight: 800;
+    letter-spacing: 3px;
+    background: linear-gradient(135deg, var(--trail-gold), var(--forest-lt), var(--trail-sand));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-transform: uppercase;
+  }
+  .footer-sub {
+    font-size: 0.85rem;
+    color: var(--cream-muted);
+    margin-top: 12px;
+    font-style: italic;
+  }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: var(--bg-deep); }
+  ::-webkit-scrollbar-thumb { background: var(--brown); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--trail-sand); }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .hero { padding: 40px 16px 30px; }
+    .days-grid { grid-template-columns: 1fr; }
+    .countdown-info { gap: 10px; }
+    .week-header { gap: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<section class="hero">
+  <h1 class="hero-title">The SWAP Champion Plan</h1>
+  <p class="hero-subtitle">50k to 50 Miles</p>
+  <p class="hero-note">Low end of the range: intermediate | High end: very advanced athletes with big base</p>
+
+  <div class="race-date-section">
+    <label for="raceDate">Target Race Date</label>
+    <input type="date" id="raceDate">
+    <div class="countdown-info">
+      <div class="countdown-badge" id="countdownBadge"><strong id="countdownDays">--</strong> days to race day</div>
+      <div class="countdown-badge" id="currentWeekBadge">You're in <strong>Week <span id="currentWeekNum">--</span></strong></div>
+    </div>
+  </div>
+</section>
+
+<!-- PROGRESS -->
+<section class="progress-section">
+  <div class="progress-label">Overall Progress</div>
+  <div class="progress-bar-track">
+    <div class="progress-bar-fill" id="progressFill"></div>
+  </div>
+  <div class="progress-pct" id="progressPct">0%</div>
+</section>
+
+<!-- TRAIL MAP -->
+<section class="trail-section">
+  <div class="trail-container">
+    <svg class="trail-svg" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMid meet" id="trailSvg">
+      <defs>
+        <linearGradient id="trailGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#4a7c59"/>
+          <stop offset="50%" stop-color="#c4a265"/>
+          <stop offset="100%" stop-color="#d4b96a"/>
+        </linearGradient>
+        <filter id="glow">
+          <feGaussianBlur stdDeviation="3" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+
+      <!-- Tree silhouettes -->
+      <g opacity="0.06" fill="#4a7c59">
+        <polygon points="60,280 70,220 75,240 85,190 90,210 100,280"/>
+        <polygon points="150,280 160,230 165,245 175,200 180,220 190,280"/>
+        <polygon points="1050,280 1060,225 1065,240 1075,195 1080,215 1090,280"/>
+        <polygon points="1120,280 1128,235 1132,248 1140,210 1144,228 1152,280"/>
+      </g>
+
+      <!-- Phase labels -->
+      <text class="phase-label" x="200" y="30">Base Building</text>
+      <text class="phase-label" x="475" y="30">Strength</text>
+      <text class="phase-label" x="775" y="30">Peak</text>
+      <text class="phase-label" x="1050" y="30">Taper &amp; Race</text>
+
+      <!-- Trail paths -->
+      <path id="trailBg" class="trail-path-bg" d=""/>
+      <path id="trailFill" class="trail-path-fill" d=""/>
+
+      <!-- Week markers -->
+      <g id="weekMarkers"></g>
+
+      <!-- Finish flag -->
+      <text class="finish-flag" id="finishFlag" x="1160" y="160">&#127937;</text>
+    </svg>
+  </div>
+</section>
+
+<!-- WEEK DETAIL PANEL -->
+<section class="week-panel" id="weekPanel">
+  <div class="week-header">
+    <span class="week-number" id="panelWeekNum">Week 1</span>
+    <span class="week-phase" id="panelPhase">Base Building</span>
+    <button class="close-panel-btn" id="closePanelBtn">Close</button>
+  </div>
+  <p class="week-summary" id="panelSummary"></p>
+  <div class="days-grid" id="daysGrid"></div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <svg class="footer-mountain" viewBox="0 0 800 60" preserveAspectRatio="xMidYMax meet">
+    <polygon points="0,60 80,35 160,45 240,20 320,30 400,10 480,25 560,15 640,35 720,28 800,60" fill="rgba(74,124,89,0.12)"/>
+    <polygon points="0,60 100,40 200,50 300,30 400,20 500,35 600,25 700,42 800,60" fill="rgba(139,115,85,0.08)"/>
+  </svg>
+  <div class="footer-text">We Are So Proud Of You!!!!</div>
+  <p class="footer-sub">Now go run those trails.</p>
+</footer>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// TRAINING DATA - 12 WEEKS, ALL COACHING NOTES VERBATIM
+// ═══════════════════════════════════════════════════════════
+var PLAN = [
+  // WEEK 1
+  {
+    week: 1, phase: "Base Building", phaseClass: "phase-base",
+    summary: "Building the aerobic foundation with easy volume, hill strides, and core work. Smooth and relaxed running in Z1/Z2.",
+    days: [
+      {
+        day: "Mon", type: "Rest", badge: "badge-rest",
+        summary: "Rest + Heat",
+        notes: [
+          "Rest. Heat ideal, like hot tub or sauna 20-30 min. Light x-train or a hike is good on any rest day. I like full rest though, with some mobility work and core."
+        ]
+      },
+      {
+        day: "Tue", type: "Easy + Hills", badge: "badge-easy",
+        summary: "6-12 miles easy + 6x20s hills",
+        notes: [
+          "6-12 miles easy plus 6 x 20 second hills. On the easy running, think smooth and relaxed. The goal is to build the aerobic system in Z1 and Z2, rather than worry about speed. On the hill strides, think strong, starting relaxed and working to mile/800 effort, rather than a full sprint.",
+          "Aim to do the Core Snack routine 1-2 times a day to reinforce core strength and stability!",
+          "Note: After any easy run, you can add 10-15 minutes on the uphill treadmill in Z2 right after you finish."
+        ]
+      },
+      {
+        day: "Wed", type: "Speed", badge: "badge-speed",
+        summary: "6x2min hills mod/hard + 2mi steady",
+        notes: [
+          "2-3 miles easy warm-up, 6 x 2 minute hills mod/hard (think 5k effort) with run down recovery after each, 2 miles steady (think 50k), 1-2 miles easy.",
+          "Optional easy double, uphill TM, or x-train.",
+          "This workout builds power, with the steady running after working on lactate shuttling.",
+          "Doubles are anywhere from 20-45 min, working to Z2. Uphill TM ideally 10-15% grade (whatever feels best for you)! You can even add a weight vest and practice hiking if your race will involve lots of hiking! Doubles are purely optional\u2014don\u2019t feel pressure to do them.",
+          "Note: you can also do heat suit training on your doubles, where you overdress to get a heat stimulus (particularly for hot races).",
+          "Light Strength (like Mountain Legs). Do the Mountain Legs right after you finish your run on strength days! You can do a different routine that works for you as well on days with Mountain legs (like Ultra Legs), or add squats."
+        ],
+        strength: "Light Strength / Mountain Legs"
+      },
+      {
+        day: "Thu", type: "Cross-Train", badge: "badge-cross",
+        summary: "Easy x-train 75-120min or 6-12mi easy",
+        notes: [
+          "Easy x-train 75-120 minutes or 6-12 miles easy.",
+          "The x-training can be biking, elliptical, stairmill, or even uphill treadmill for athletes who don\u2019t have injury concerns. View these x-train days as flex days\u2014you can ski, do a longer activity like a hike, or anything else. The goal is solely accumulating aerobic fun time in Z1 and Z2 in a 5-zone model.",
+          "You can split it into 2 activities (AM and PM) if wanted!"
+        ]
+      },
+      {
+        day: "Fri", type: "Easy", badge: "badge-easy",
+        summary: "4-10 miles easy or x-train 60-90min",
+        notes: [
+          "4-10 miles easy or easy x-train 60-90 min. Friday is a purely easy day, letting the body fully recover. Think Z1!",
+          "Heat ideal as well."
+        ]
+      },
+      {
+        day: "Sat", type: "Long Run", badge: "badge-long",
+        summary: "12-16 miles easy/mod with hills",
+        notes: [
+          "12-16 miles easy/mod. On the primary weekend long run, aim to run solid hills even for races without a ton of vert (and if your race has a lot of vert, make sure the weekends are vert-filled). On easy/mod, it\u2019s not a specific effort, but generally running with purpose and intention, Z2 toward Z3 on uphills, with high-carb fueling to support adaptation.",
+          "You can do passive heat like sauna or hot tub any day that you have time since it doesn\u2019t add much stress."
+        ],
+        strength: "Mountain Legs"
+      },
+      {
+        day: "Sun", type: "Long Run", badge: "badge-long",
+        summary: "8-14 miles easy + 6x30s hills",
+        notes: [
+          "8-14 miles easy plus 6 x 30 second hills or longer x-train. Keep this run nice and relaxed, with the hills sometime in the last few miles and focusing on power (think 3k toward mile effort, rather than a full sprint).",
+          "On Sundays, x-train is always an option in place of the run, including longer days of ski, bike, etc!",
+          "Big principle: don\u2019t force Sunday runs. If you\u2019re tired or sore. It\u2019s ok to do any aerobic activity to off-load the body.",
+          "Mountain legs + squats (on Sundays, add 2 x 10 reps of squats) + back extensions (2 x 20), engaging glutes. You can also continue any strength program that works for you!"
+        ],
+        strength: "Mountain Legs + Squats + Back Extensions"
+      }
+    ]
+  },
+
+  // WEEK 2
+  {
+    week: 2, phase: "Base Building", phaseClass: "phase-base",
+    summary: "Adding vVO2 work and uphill treadmill sessions. Building aerobic output while keeping stress manageable.",
+    days: [
+      {
+        day: "Mon", type: "Rest", badge: "badge-rest",
+        summary: "Rest + Heat",
+        notes: [
+          "Rest. Heat ideal. Very advanced athletes could jog, but only if super high mileage 80+ mpw and no health concerns!"
+        ]
+      },
+      {
+        day: "Tue", type: "Speed", badge: "badge-speed",
+        summary: "16x1min fast/1min easy + 2mi steady",
+        notes: [
+          "2-3 miles easy warm-up with a couple light strides, 16 x 1 minute fast/1 min easy (think 10k toward 5k effort on the fasts), 2 miles steady (think 50k), 1-2 miles easy.",
+          "Optional easy double or uphill TM, or x-train.",
+          "This workout starts to work on vVO2. Make sure you aren\u2019t going too hard\u2014we want it to feel flowy at first, getting harder as you go."
+        ],
+        strength: "Mountain Legs"
+      },
+      {
+        day: "Wed", type: "Cross-Train", badge: "badge-cross",
+        summary: "Easy x-train 75-120min or 6-12mi easy",
+        notes: [
+          "Easy x-train 75-120 min or 6-12 miles very easy run.",
+          "Same deal as Thursday last week, just off-loading the body after the speed workout.",
+          "Default to the x-train option, but high mileage, durable athletes can do easy running miles instead! When doing mid-week x-training, the goal is mostly Z2 rather than low Z1. You can even do some light moderate pushes when feeling good!"
+        ],
+        strength: "Full Strength"
+      },
+      {
+        day: "Thu", type: "Threshold", badge: "badge-threshold",
+        summary: "Uphill TM 75-105min Z2 or easy run",
+        notes: [
+          "Uphill treadmill aerobic day! 75-105 minutes in Z2 at 10-15% grade or easy run. Here is a tutorial for Z2 uphill treadmill.",
+          "Optional easy double, uphill TM, or x-train.",
+          "Z2 uphill TM improves aerobic output at LT1 without low impact on the body. Fuel/hydrate well, and it\u2019s ok to drift into Z3 a bit. If you don\u2019t have access to an uphill TM, just do an easy run with the option to progress lightly."
+        ]
+      },
+      {
+        day: "Fri", type: "Easy", badge: "badge-easy",
+        summary: "4-10mi easy + 5x20s fast or x-train",
+        notes: [
+          "4-10 miles easy with 5 x 20 seconds fast/2 min easy or 60-90 min easy x-train.",
+          "Heat ideal."
+        ]
+      },
+      {
+        day: "Sat", type: "Long Run", badge: "badge-long",
+        summary: "14-18 miles easy/mod",
+        notes: [
+          "14-18 miles easy/mod. Just building up volume and keeping it mostly relaxed! You can progress effort a bit as you go if you\u2019re feeling good!"
+        ],
+        strength: "Mountain Legs"
+      },
+      {
+        day: "Sun", type: "Easy", badge: "badge-easy",
+        summary: "10-14 miles easy or x-train",
+        notes: [
+          "10-14 miles easy or longer x-train. Pure Z1 day where you let yourself go slow, as if you\u2019re running or biking with someone who is less fast than you.",
+          "Optional x-train double. X-train on these days could be any activity, including uphill treadmill."
+        ],
+        strength: "Full Strength"
+      }
+    ]
+  },
+
+  // WEEK 3
+  {
+    week: 3, phase: "Base Building", phaseClass: "phase-base",
+    summary: "Multi-pace speed work, progressive long runs, and building eccentric strength on downhills.",
+    days: [
+      {
+        day: "Mon", type: "Rest", badge: "badge-rest",
+        summary: "Rest + Heat",
+        notes: ["Rest. Heat ideal."]
+      },
+      {
+        day: "Tue", type: "Speed", badge: "badge-speed",
+        summary: "4-6x 120/60/30s fast + cooldown",
+        notes: [
+          "2-3 miles easy with a couple strides, 4-6 x 120/60/30 seconds fast with 1 min easy after intervals and 2 min easy between sets (think 10k/5k/3k effort on each set), 2-3 miles easy cool-down.",
+          "Optional easy double or uphill TM, or x-train. On this double, you can progress into 10 minutes moderate for a light double workout if feeling good.",
+          "The speed workout is a solid volume of intensity, so really take the cool-down afterward easy."
+        ],
+        strength: "Mountain Legs"
+      },
+      {
+        day: "Wed", type: "Cross-Train", badge: "badge-cross",
+        summary: "Easy x-train 75-120min or 6-12mi easy",
+        notes: [
+          "Easy x-train 75-120 min or 6-12 miles very easy run.",
+          "Keep this day super aerobic! Very high volume athletes could do a double on these days."
+        ]
+      },
+      {
+        day: "Thu", type: "Threshold", badge: "badge-threshold",
+        summary: "Uphill TM 75-105min Z2-Z3 or easy run",
+        notes: [
+          "75-105 min uphill TM in Z2 to low Z3 or easy run with light progression.",
+          "Optional easy double, uphill TM, or x-train."
+        ],
+        strength: "Full Strength"
+      },
+      {
+        day: "Fri", type: "Easy", badge: "badge-easy",
+        summary: "4-10mi easy or x-train 60-90min",
+        notes: [
+          "4-10 miles easy or 60-90 min easy x-train.",
+          "Heat ideal."
+        ]
+      },
+      {
+        day: "Sat", type: "Long Run", badge: "badge-long",
+        summary: "14-20mi easy/mod + vert + 5x45s hills",
+        notes: [
+          "14-20 miles easy/mod with vert and strong downs plus 5 x 45 second hills near the end for a fatigue resistance stimulus.",
+          "Downhills are free speed, and we want to work on eccentric contractions on these runs even for races without a ton of vert. That doesn\u2019t mean racing the downhills, just letting the body flow freely!"
+        ],
+        strength: "Mountain Legs"
+      },
+      {
+        day: "Sun", type: "Long Run", badge: "badge-long",
+        summary: "10-16mi easy progressing to steady",
+        notes: [
+          "10-16 miles easy, progressing toward steady or longer x-train with some moderate pushes. Ideally over rolling terrain, practicing running with a bit more intention on tired legs.",
+          "Optional x-train double."
+        ],
+        strength: "Full Strength"
+      }
+    ]
+  },
+
+  // WEEK 4
+  {
+    week: 4, phase: "Strength", phaseClass: "phase-strength",
+    summary: "Transitioning to strength phase with uphill threshold intervals, mile repeats, and power hills.",
+    days: [
+      {
+        day: "Mon", type: "Rest", badge: "badge-rest",
+        summary: "Rest + Heat",
+        notes: ["Rest. Heat ideal."]
+      },
+      {
+        day: "Tue", type: "Easy + Hills", badge: "badge-easy",
+        summary: "8-14mi easy + 8x30s hills",
+        notes: [
+          "8-14 miles easy with 8 x 30 second hills (think 3k effort).",
+          "Slightly larger hill session leading into uphill threshold workout! This will work on power but with low overall stress. Do the hills anytime after halfway."
+        ]
+      },
+      {
+        day: "Wed", type: "Threshold", badge: "badge-threshold",
+        summary: "Uphill TM 6-10x5min @ 1hr effort",
+        notes: [
+          "Uphill TM workout 75-105 min with 6-10 x 5 min around 1-hour effort with 2 min easy recovery.",
+          "Optional easy double, x-train, or uphill TM.",
+          "Here is an uphill TM threshold tutorial, with 8% grade being an ideal sweet-spot. If you do not have access to a treadmill, do the same session outdoors with half the interval duration\u20146-10 x 2.5 minute hills with run down recovery."
+        ],
+        strength: "Full Strength"
+      },
+      {
+        day: "Thu", type: "Cross-Train", badge: "badge-cross",
+        summary: "Easy x-train 75-120min or 6-12mi easy",
+        notes: [
+          "Easy x-train 75-120 min or 6-12 miles very easy run.",
+          "Optional easy double, x-train, or uphill TM.",
+          "Pure aerobic day, can be any mix of activities!"
+        ]
+      },
+      {
+        day: "Fri", type: "Easy", badge: "badge-easy",
+        summary: "4-10mi easy + 5x20s fast or x-train",
+        notes: [
+          "4-10 miles easy with 5 x 20 seconds fast/2 min easy or 60-90 min easy x-train.",
+          "Heat ideal."
+        ]
+      },
+      {
+        day: "Sat", type: "Long Run", badge: "badge-long",
+        summary: "12-16mi easy/mod (5x1mi @ 1hr effort)",
+        notes: [
+          "12-16 miles easy/mod (5 x 1 mile around 1-hour effort with 1 mile float recovery). This type of workout builds speed and endurance, so it\u2019s a good time to dial back the total volume and focus on the quality of the session.",
+          "Keep the threshold miles smooth, building into it as you go. Floats are a bit faster than normal easy effort!"
+        ],
+        strength: "Mountain Legs"
+      },
+      {
+        day: "Sun", type: "Easy + Hills", badge: "badge-easy",
+        summary: "8-14mi easy + 6x20s steep hills",
+        notes: [
+          "8-14 miles easy plus 6 x 20 second steep hills or longer x-train, focusing on power output on the hills. Keep this one nice and relaxed!",
+          "Optional x-train double."
+        ],
+        strength: "Full Strength"
+      }
+    ]
+  },
+
+  // WEEK 5
+  {
+    week: 5, phase: "Strength", phaseClass: "phase-strength",
+    summary: "Big quality day mid-week with optional double workout. Trail-focused weekends building downhill strength.",
+    days: [
+      {
+        day: "Mon", type: "Rest", badge: "badge-rest",
+        summary: "Rest + Heat",
+        notes: ["Rest. Heat ideal."]
+      },
+      {
+        day: "Tue", type: "Easy + Hills", badge: "badge-easy",
+        summary: "8-12mi easy + 5x20s hills",
+        notes: [
+          "8-12 miles easy plus 5 x 20 second hills.",
+          "Keep this one very easy before quality day tomorrow! A slow shuffle is ideal."
+        ]
+      },
+      {
+        day: "Wed", type: "Speed", badge: "badge-speed",
+        summary: "6-10x3min fast + 4x30s fast",
+        notes: [
+          "2-3 miles easy, 6-10 x 3 min fast/90 seconds easy (think 1-hour effort, progressing effort a bit as you go until you\u2019re ending the workout harder), 3 min easy, 4 x 30 seconds fast/2 min easy (think mile effort), 2-3 miles easy.",
+          "PM optional workout on uphill treadmill or x-train: 30-45 min with 5-8 x 2 min around 10k effort with 1 min easy recovery.",
+          "You can also just keep the double easy and relaxed!",
+          "Double workouts are a major adaptation signal, but are not necessary for peak performance, so listen to your body and brain."
+        ],
+        strength: "Mountain Legs (a break from full strength this week)"
+      },
+      {
+        day: "Thu", type: "Cross-Train", badge: "badge-cross",
+        summary: "Easy x-train 75-120min or 6-12mi easy",
+        notes: [
+          "Easy x-train 75-120 min or 6-12 miles very easy run.",
+          "Optional easy double, x-train, or uphill TM."
+        ]
+      },
+      {
+        day: "Fri", type: "Easy", badge: "badge-easy",
+        summary: "4-10mi easy or x-train 60-90min",
+        notes: [
+          "4-10 miles easy or 60-90 min easy x-train.",
+          "Heat ideal."
+        ]
+      },
+      {
+        day: "Sat", type: "Long Run", badge: "badge-long",
+        summary: "16-20mi easy trails + strong downs",
+        notes: [
+          "16-20 miles easy on trails with strong downs, aiming to finish feeling good. Downhills are key in these races since muscular demand is high but aerobic stress is low, and we want to reinforce that stimulus as much as possible! Downhills are how we can beat athletes who might have other advantages."
+        ]
+      },
+      {
+        day: "Sun", type: "Easy + Hills", badge: "badge-easy",
+        summary: "10-16mi easy Z1 + 4x30s hills",
+        notes: [
+          "10-16 miles easy on trails, keeping it purely Z1, plus 4 x 30 second hills or longer x-train. We want this aerobic weekend to really be relaxing!",
+          "No optional double on this day, going into next week fresh!",
+          "Now is when to start thinking more about the vert profile of your race. If your race is steep, accumulate lots of weekend vert!"
+        ],
+        strength: "Mountain Legs"
+      }
+    ]
+  },
+
+  // WEEK 6
+  {
+    week: 6, phase: "Strength", phaseClass: "phase-strength",
+    summary: "Track workout for speed, uphill TM for strength, and big volume weekends with downhill focus.",
+    days: [
+      {
+        day: "Mon", type: "Rest", badge: "badge-rest",
+        summary: "Rest + Heat",
+        notes: ["Rest. Heat ideal."]
+      },
+      {
+        day: "Tue", type: "Speed", badge: "badge-speed",
+        summary: "6-10x600 fast + 4x200 fast (track)",
+        notes: [
+          "2-3 miles easy warm-up, 6-10 x 600 fast with 200 easy recovery (think 10k effort to start, progressing a bit as you go), 400 easy, 4 x 200 fast/200 slow (think mile effort), 2-3 miles easy.",
+          "Optional easy double, x-train, or uphill TM. On this double, you can progress into 15 minutes moderate for a light double workout if feeling good.",
+          "Track workout! Substitute 2 minute intervals if you want to avoid the track, thinking 10k effort."
+        ],
+        strength: "Full Strength"
+      },
+      {
+        day: "Wed", type: "Cross-Train", badge: "badge-cross",
+        summary: "Easy x-train 75-120min or easy run",
+        notes: [
+          "Easy x-train 75-120 min or 6-12 miles very easy run.",
+          "Keep this day very chill! High mileage athletes could do a double here, but only if zero health concerns."
+        ]
+      },
+      {
+        day: "Thu", type: "Threshold", badge: "badge-threshold",
+        summary: "Uphill TM 75-105min Z2",
+        notes: [
+          "75-105 min uphill TM in Z2.",
+          "Optional easy double, uphill TM, or x-train.",
+          "At this part of the plan, start thinking about the specific demands of your race. If there is a lot of hiking, do some weight vest hiking doubles. If it might be hot, do some heat suit."
+        ],
+        strength: "Mountain Legs"
+      },
+      {
+        day: "Fri", type: "Easy", badge: "badge-easy",
+        summary: "4-10mi very easy + 5x20s fast",
+        notes: [
+          "4-10 miles very easy with 5 x 20 seconds fast/2 min easy or 60-90 min easy x-train.",
+          "Heat ideal."
+        ]
+      },
+      {
+        day: "Sat", type: "Long Run", badge: "badge-long",
+        summary: "16-22mi easy/mod + 5x45s hills",
+        notes: [
+          "16-22 miles easy/mod. Just racking up some volume here, with 5 x 45 second hills near the end for fatigue resistance."
+        ],
+        strength: "Mountain Legs"
+      },
+      {
+        day: "Sun", type: "Long Run", badge: "badge-long",
+        summary: "12-20mi easy + strong downhills",
+        notes: [
+          "12-20 miles easy with some hills with strong downhills or longer x-train. We want to reinforce quick downhills on tired legs, and the eccentric muscle contraction response to that stimulus.",
+          "No optional double."
+        ],
+        strength: "Full Strength"
+      }
+    ]
+  },
+
+  // WEEK 7
+  {
+    week: 7, phase: "Peak", phaseClass: "phase-peak",
+    summary: "Entering peak training. Big uphill TM session, Power Hour long run, and race-simulation mindset.",
+    days: [
+      {
+        day: "Mon", type: "Rest", badge: "badge-rest",
+        summary: "Rest + Heat",
+        notes: ["Rest. Heat ideal."]
+      },
+      {
+        day: "Tue", type: "Easy", badge: "badge-easy",
+        summary: "8-12 miles easy (aerobic emphasis)",
+        notes: [
+          "8-12 miles easy.",
+          "Aerobic emphasis here, starting the week very easy.",
+          "Very high mileage athletes could do an easy double!"
+        ]
+      },
+      {
+        day: "Wed", type: "Threshold", badge: "badge-threshold",
+        summary: "Uphill TM 8-12x5min @ 1hr effort",
+        notes: [
+          "Uphill TM workout! 75-105 min with 8-12 x 5 min around 1-hour effort with 2 min easy recovery.",
+          "Optional easy double, x-train, or uphill TM (start thinking weight vest hiking doubles if your race is hiking-heavy).",
+          "This is a really big session however you cut it\u2014focus on fueling with more carbs than you will on race day!",
+          "If outdoors, do 2.5 minute hills again!"
+        ],
+        strength: "Full Strength"
+      },
+      {
+        day: "Thu", type: "Easy", badge: "badge-easy",
+        summary: "8-12 miles easy",
+        notes: [
+          "8-12 miles easy.",
+          "Optional easy double, x-train, or uphill TM."
+        ],
+        strength: "Mountain Legs"
+      },
+      {
+        day: "Fri", type: "Easy + Hills", badge: "badge-easy",
+        summary: "4-10mi easy + 4x20s hills or x-train",
+        notes: [
+          "4-10 miles easy plus 4 x 20 second hills or 60-90 min easy x-train.",
+          "Heat ideal."
+        ]
+      },
+      {
+        day: "Sat", type: "Long Run", badge: "badge-long",
+        summary: "12-16mi easy/mod (1hr Power Hour)",
+        notes: [
+          "12-16 miles easy/mod (1 hour moderate to mod/hard). This \u201cPower Hour\u201d workout in the context of a long run will help prepare the musculoskeletal system for race day!",
+          "View it as a race simulation with mindset, focus, and intention.",
+          "You can also do a sub-ultra training race at any point of this build, just adding an extra rest day after."
+        ]
+      },
+      {
+        day: "Sun", type: "Easy", badge: "badge-easy",
+        summary: "8-14mi easy progressing to steady",
+        notes: [
+          "8-14 miles easy, progressing toward steady over rolling terrain or longer x-train.",
+          "Optional x-train double."
+        ],
+        strength: "Mountain Legs only"
+      }
+    ]
+  },
+
+  // WEEK 8
+  {
+    week: 8, phase: "Peak", phaseClass: "phase-peak",
+    summary: "The summit week. Tough track workout, longest long run of the cycle, and peak volume. Embrace the challenge!",
+    days: [
+      {
+        day: "Mon", type: "Rest", badge: "badge-rest",
+        summary: "Rest + Heat",
+        notes: ["Rest. Heat ideal."]
+      },
+      {
+        day: "Tue", type: "Speed", badge: "badge-speed",
+        summary: "6-10x800 fast + 4x200 fast",
+        notes: [
+          "2-3 miles easy warm-up, 6-10 x 800 fast with 400 easy recovery (think 10k, with light progression), 4 x 200 fast/200 slow (think mile), 2-3 miles easy cool-down.",
+          "Optional easy double, x-train, or uphill TM.",
+          "This is a tough workout that will bring speed and strength together. Embrace the space as it gets hard!"
+        ],
+        strength: "Mountain Legs"
+      },
+      {
+        day: "Wed", type: "Cross-Train", badge: "badge-cross",
+        summary: "Easy x-train 75-120min or easy run",
+        notes: [
+          "Easy x-train 75-120 min or 6-12 miles very easy run.",
+          "Pure recovery after the track workout!"
+        ],
+        strength: "Full Strength"
+      },
+      {
+        day: "Thu", type: "Threshold", badge: "badge-threshold",
+        summary: "Uphill TM 90-120min Z2 or easy run",
+        notes: [
+          "90-120 min uphill TM in Z2 or very easy run.",
+          "Optional easy double, x-train, or uphill TM.",
+          "Err on the side of easier on this session, since it\u2019s longer!"
+        ]
+      },
+      {
+        day: "Fri", type: "Easy", badge: "badge-easy",
+        summary: "4-10mi very easy + 5x20s fast",
+        notes: [
+          "4-10 miles very easy with 5 x 20 seconds fast/2 min easy or 60-90 min easy x-train.",
+          "Heat ideal."
+        ]
+      },
+      {
+        day: "Sat", type: "Long Run", badge: "badge-long",
+        summary: "20-25mi easy trails + vert + downs",
+        notes: [
+          "20-25 miles easy on trails with vert and strong downhills as quick or quicker than race day, aiming to finish feeling good. Go a bit higher carb than race day, emphasizing fatigue resistance."
+        ],
+        strength: "Mountain Legs"
+      },
+      {
+        day: "Sun", type: "Long Run", badge: "badge-long",
+        summary: "12-16mi easy + 6x30s hills",
+        notes: [
+          "12-16 miles easy plus 6 x 30 second hills at the end or longer x-train.",
+          "No double on this one after higher volume week."
+        ],
+        strength: "Full Strength"
+      }
+    ]
+  },
+
+  // WEEK 9
+  {
+    week: 9, phase: "Peak", phaseClass: "phase-peak",
+    summary: "Final peak week with race-style simulation on Saturday. The aerobic system should really be humming now!",
+    days: [
+      {
+        day: "Mon", type: "Rest", badge: "badge-rest",
+        summary: "Rest + Heat",
+        notes: ["Rest. Heat ideal."]
+      },
+      {
+        day: "Tue", type: "Easy + Hills", badge: "badge-easy",
+        summary: "8-12mi easy + 5x20s hills",
+        notes: [
+          "8-12 miles easy plus 5 x 20 second hills.",
+          "Very easy today!"
+        ]
+      },
+      {
+        day: "Wed", type: "Speed", badge: "badge-speed",
+        summary: "4-6x5min fast + 2mi steady + double",
+        notes: [
+          "2-3 miles easy, 4-6 x 5 min fast/90 seconds easy (think 1-hour effort, with light progression), 2 miles steady (think 50k), 1-2 miles very easy.",
+          "PM workout on uphill TM or x-train: 30-45 min with 10-15 x 1 min around 10k effort with 30 seconds easy recovery.",
+          "Only do this double workout if you are feeling great, energized, and 100% healthy!",
+          "The aerobic system should really be humming now!"
+        ]
+      },
+      {
+        day: "Thu", type: "Cross-Train", badge: "badge-cross",
+        summary: "Easy x-train 75-120min or easy run",
+        notes: [
+          "Easy x-train 75-120 min or 6-12 miles very easy run.",
+          "No optional double."
+        ],
+        strength: "Mountain Legs only"
+      },
+      {
+        day: "Fri", type: "Easy + Hills", badge: "badge-easy",
+        summary: "4-10mi easy + 4x30s hills or x-train",
+        notes: [
+          "4-10 miles easy plus 4 x 30 second hills or 60-90 min easy x-train.",
+          "Heat ideal."
+        ]
+      },
+      {
+        day: "Sat", type: "Long Run", badge: "badge-long",
+        summary: "10-15mi mod/hard race simulation!",
+        notes: [
+          "2-3 miles easy with a couple strides, 10-15 miles moderate to mod/hard, 2-3 miles easy cool-down. This is a race-style simulation, doing everything like you will do on race day (ideally on race-specific terrain)! This effort will stimulate the nervous system to be ready for the lower level effort of race day.",
+          "Don\u2019t overdo it\u2014no need to go fully to the well. But this session will show you everything you need to know for race day!"
+        ]
+      },
+      {
+        day: "Sun", type: "Cross-Train", badge: "badge-cross",
+        summary: "Easy x-train 1.5-3 hours Z2",
+        notes: [
+          "Easy x-train 1.5-3 hours. Just a nice relaxed Z2 day after the longer effort the day before!"
+        ],
+        strength: "Mountain Legs only"
+      }
+    ]
+  },
+
+  // WEEK 10
+  {
+    week: 10, phase: "Taper & Race", phaseClass: "phase-taper",
+    summary: "Beginning the taper. Final big eccentric contraction stimulus and last hard long run. Trust the fitness!",
+    days: [
+      {
+        day: "Mon", type: "Rest", badge: "badge-rest",
+        summary: "Rest or easy jog",
+        notes: [
+          "Rest or easy jog. An easy jog would be good if you want to keep volume higher! Heat ideal."
+        ]
+      },
+      {
+        day: "Tue", type: "Easy", badge: "badge-easy",
+        summary: "8-12mi easy + 5x20s fast",
+        notes: [
+          "8-12 miles easy with 5 x 20 seconds fast/2 min easy."
+        ]
+      },
+      {
+        day: "Wed", type: "Speed", badge: "badge-speed",
+        summary: "5x3min hills + 15-20min moderate",
+        notes: [
+          "2-3 miles easy warm-up, 5 x 3 min hills mod/hard (think 10k effort with light progression) with run down recovery, 15-20 min moderate on tired legs (think half marathon effort), 2-3 miles easy.",
+          "Optional easy double, uphill TM, or x-train."
+        ],
+        strength: "Full Strength"
+      },
+      {
+        day: "Thu", type: "Threshold", badge: "badge-threshold",
+        summary: "Uphill TM 75-105min Z2 or easy run",
+        notes: [
+          "75-105 min uphill TM in Z2, x-train, or very easy run.",
+          "Optional easy double, uphill TM, or x-train."
+        ]
+      },
+      {
+        day: "Fri", type: "Easy", badge: "badge-easy",
+        summary: "4-10mi easy + 5x20s fast or x-train",
+        notes: [
+          "4-10 miles easy with 5 x 20 seconds fast/2 min easy or 60-90 min easy x-train.",
+          "Heat ideal."
+        ]
+      },
+      {
+        day: "Sat", type: "Long Run", badge: "badge-long",
+        summary: "16-20mi easy/mod + vert + 4x1min hills",
+        notes: [
+          "16-20 miles easy/moderate with some vert and strong downs plus 4 x 1 minute hills at the end around 5k effort. The goal here is to get a final big eccentric contraction stimulus to have the body ready to absorb muscular demands of race day! The hills at the end will be a fatigue resistance stimulus."
+        ],
+        strength: "Mountain Legs"
+      },
+      {
+        day: "Sun", type: "Easy", badge: "badge-easy",
+        summary: "10-16mi easy progressing to steady",
+        notes: [
+          "10-16 miles easy, progressing toward steady over rolling terrain or longer x-train.",
+          "No double!"
+        ],
+        strength: "Full Strength"
+      }
+    ]
+  },
+
+  // WEEK 11
+  {
+    week: 11, phase: "Taper & Race", phaseClass: "phase-taper",
+    summary: "Sharpening and tapering. Reduced volume, maintaining intensity. Trust the hay is in the barn.",
+    days: [
+      {
+        day: "Mon", type: "Rest", badge: "badge-rest",
+        summary: "Rest + Heat",
+        notes: ["Rest. Heat ideal."]
+      },
+      {
+        day: "Tue", type: "Easy + Hills", badge: "badge-easy",
+        summary: "6-10mi easy + 5x20s hills",
+        notes: [
+          "6-10 miles easy plus 5 x 20 second hills."
+        ]
+      },
+      {
+        day: "Wed", type: "Threshold", badge: "badge-threshold",
+        summary: "6-10x2min @ 1hr effort + 2mi steady",
+        notes: [
+          "2-3 miles easy warm-up, 6-10 x 2 min around 1-hour effort toward 10k effort with 1 min easy recovery, 2 miles steady (think 50k), 1-2 miles very easy.",
+          "Optional easy double, uphill TM, or x-train.",
+          "You can end this workout a bit faster if you\u2019re feeling good!",
+          "Note: If you\u2019re tired coming into this workout and feel like you need more taper, do 6-10 miles easy to steady rather than the session."
+        ]
+      },
+      {
+        day: "Thu", type: "Cross-Train", badge: "badge-cross",
+        summary: "Easy x-train 60-75min or 6-10mi easy",
+        notes: [
+          "Easy x-train 60-75 min or 6-10 miles easy run."
+        ]
+      },
+      {
+        day: "Fri", type: "Easy", badge: "badge-easy",
+        summary: "4-8mi easy + 5x20s fast",
+        notes: [
+          "4-8 miles easy with 5 x 20 seconds fast/2 min easy.",
+          "Heat ideal."
+        ]
+      },
+      {
+        day: "Sat", type: "Long Run", badge: "badge-long",
+        summary: "12-16mi easy long run Z2",
+        notes: [
+          "12-16 miles easy long run. Keep it in Z2 and focused on aerobic activation, with high-carb fueling to keep body adapting."
+        ]
+      },
+      {
+        day: "Sun", type: "Easy + Hills", badge: "badge-easy",
+        summary: "6-10mi easy + 5x20s hills",
+        notes: [
+          "6-10 miles easy plus 5 x 20 second hills."
+        ]
+      }
+    ]
+  },
+
+  // WEEK 12 (RACE WEEK)
+  {
+    week: 12, phase: "Taper & Race", phaseClass: "phase-taper",
+    summary: "Race week! Final sharpening, then it\u2019s time to fly. You\u2019ve done the work. Trust it.",
+    days: [
+      {
+        day: "Mon", type: "Rest", badge: "badge-rest",
+        summary: "Rest + Heat",
+        notes: ["Rest. Heat ideal."]
+      },
+      {
+        day: "Tue", type: "Threshold", badge: "badge-threshold",
+        summary: "3-4x5min @ 1hr effort + 5x30s hills",
+        notes: [
+          "2-3 miles easy warm-up, 3-4 x 5 min around 1-hour effort with 1 min easy recovery, 5 min easy, 5 x 30 second slight hills fast (think 3k effort), 2-3 miles easy cool-down."
+        ]
+      },
+      {
+        day: "Wed", type: "Easy", badge: "badge-easy",
+        summary: "4-8 miles easy",
+        notes: [
+          "4-8 miles easy."
+        ]
+      },
+      {
+        day: "Thu", type: "Rest", badge: "badge-rest",
+        summary: "Rest and recovery",
+        notes: [
+          "Rest and recovery.",
+          "Light heat ideal to maintain blood volume."
+        ]
+      },
+      {
+        day: "Fri", type: "Easy + Hills", badge: "badge-easy",
+        summary: "4-6mi easy + 4x30s hills",
+        notes: [
+          "4-6 miles easy plus 4 x 30 second hills."
+        ]
+      },
+      {
+        day: "Sat", type: "Race Day!", badge: "badge-race",
+        summary: "50k or 50 Mile Race!",
+        notes: [
+          "50k or 50 Mile Race! Athletes can usually race these events relatively aggressively with good training like what you did in the plan! Fuel with high carb, hydrate well for your specific needs, and take some chances."
+        ]
+      },
+      {
+        day: "Sun", type: "Celebrate!", badge: "badge-celebrate",
+        summary: "Race celebration!",
+        notes: [
+          "Race celebration! Eat lots and celebrate yourself so hard."
+        ]
+      }
+    ]
+  }
+];
+
+// ═══════════════════════════════════════════════════════════
+// TRAIL MAP GEOMETRY
+// ═══════════════════════════════════════════════════════════
+
+var WEEK_POINTS = [
+  { x: 80,   y: 210 },
+  { x: 175,  y: 185 },
+  { x: 275,  y: 170 },
+  { x: 380,  y: 145 },
+  { x: 480,  y: 125 },
+  { x: 570,  y: 115 },
+  { x: 670,  y: 95  },
+  { x: 770,  y: 75  },
+  { x: 865,  y: 85  },
+  { x: 960,  y: 130 },
+  { x: 1050, y: 170 },
+  { x: 1140, y: 210 }
+];
+
+function buildTrailPath() {
+  var pts = WEEK_POINTS;
+  var allPts = [{ x: 20, y: 240 }].concat(pts).concat([{ x: 1180, y: 230 }]);
+  var d = "M " + allPts[0].x + " " + allPts[0].y;
+  for (var i = 1; i < allPts.length; i++) {
+    var prev = allPts[i - 1];
+    var curr = allPts[i];
+    var cpx1 = prev.x + (curr.x - prev.x) * 0.5;
+    var cpx2 = prev.x + (curr.x - prev.x) * 0.5;
+    var wave = Math.sin(i * 1.2) * 12;
+    d += " C " + cpx1 + " " + (prev.y + wave) + ", " + cpx2 + " " + (curr.y - wave) + ", " + curr.x + " " + curr.y;
+  }
+  return d;
+}
+
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+
+var selectedWeek = null;
+var completedDays = {};
+var raceDate = null;
+
+function init() {
+  // Load from localStorage
+  try {
+    var saved = localStorage.getItem('champion-plan-completed');
+    if (saved) completedDays = JSON.parse(saved);
+    var savedDate = localStorage.getItem('champion-plan-racedate');
+    if (savedDate) {
+      raceDate = savedDate;
+      document.getElementById('raceDate').value = savedDate;
+    }
+  } catch(e) {}
+
+  // Draw trail
+  var pathD = buildTrailPath();
+  document.getElementById('trailBg').setAttribute('d', pathD);
+  document.getElementById('trailFill').setAttribute('d', pathD);
+
+  // Create week markers
+  var markersG = document.getElementById('weekMarkers');
+  for (var i = 0; i < WEEK_POINTS.length; i++) {
+    (function(idx) {
+      var pt = WEEK_POINTS[idx];
+      var g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.setAttribute('class', 'week-marker');
+      g.setAttribute('data-week', idx);
+      g.addEventListener('click', function() { openWeek(idx); });
+
+      var circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('class', 'marker-bg');
+      circle.setAttribute('cx', pt.x);
+      circle.setAttribute('cy', pt.y);
+      circle.setAttribute('r', 18);
+      g.appendChild(circle);
+
+      var text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      text.setAttribute('x', pt.x);
+      text.setAttribute('y', pt.y);
+      text.textContent = idx + 1;
+      g.appendChild(text);
+
+      markersG.appendChild(g);
+    })(i);
+  }
+
+  // Position finish flag
+  document.getElementById('finishFlag').setAttribute('x', 1172);
+  document.getElementById('finishFlag').setAttribute('y', WEEK_POINTS[11].y - 30);
+
+  // Event listeners
+  document.getElementById('raceDate').addEventListener('change', onRaceDateChange);
+  document.getElementById('closePanelBtn').addEventListener('click', closePanel);
+
+  updateState();
+}
+
+function onRaceDateChange(e) {
+  raceDate = e.target.value;
+  localStorage.setItem('champion-plan-racedate', raceDate);
+  updateState();
+}
+
+function updateState() {
+  updateCountdown();
+  updateTrailProgress();
+  updateProgressBar();
+  updateMarkerStates();
+}
+
+function updateCountdown() {
+  var countdownBadge = document.getElementById('countdownBadge');
+  var weekBadge = document.getElementById('currentWeekBadge');
+
+  if (!raceDate) {
+    countdownBadge.classList.remove('visible');
+    weekBadge.classList.remove('visible');
+    return;
+  }
+
+  var race = new Date(raceDate + 'T00:00:00');
+  var today = new Date();
+  today.setHours(0,0,0,0);
+  var diffMs = race - today;
+  var diffDays = Math.ceil(diffMs / (1000*60*60*24));
+
+  if (diffDays >= 0) {
+    document.getElementById('countdownDays').textContent = diffDays;
+    countdownBadge.classList.add('visible');
+  } else {
+    countdownBadge.classList.remove('visible');
+  }
+
+  // Race day is Saturday of Week 12
+  // Week 12 starts Monday = race date - 5 days
+  // Week 1 starts Monday = race date - 5 - 77 = race date - 82
+  var week12Monday = new Date(race);
+  week12Monday.setDate(week12Monday.getDate() - 5);
+  var week1Monday = new Date(week12Monday);
+  week1Monday.setDate(week1Monday.getDate() - 11 * 7);
+
+  var daysSinceStart = Math.floor((today - week1Monday) / (1000*60*60*24));
+  var currentWeek = Math.floor(daysSinceStart / 7) + 1;
+
+  if (currentWeek >= 1 && currentWeek <= 12) {
+    document.getElementById('currentWeekNum').textContent = currentWeek;
+    weekBadge.classList.add('visible');
+  } else if (currentWeek < 1) {
+    document.getElementById('currentWeekNum').textContent = '0 (pre-training)';
+    weekBadge.classList.add('visible');
+  } else {
+    weekBadge.classList.remove('visible');
+  }
+}
+
+function getCurrentWeek() {
+  if (!raceDate) return -1;
+  var race = new Date(raceDate + 'T00:00:00');
+  var today = new Date();
+  today.setHours(0,0,0,0);
+  var week12Monday = new Date(race);
+  week12Monday.setDate(week12Monday.getDate() - 5);
+  var week1Monday = new Date(week12Monday);
+  week1Monday.setDate(week1Monday.getDate() - 11 * 7);
+  var daysSinceStart = Math.floor((today - week1Monday) / (1000*60*60*24));
+  return Math.floor(daysSinceStart / 7) + 1;
+}
+
+function updateMarkerStates() {
+  var cw = getCurrentWeek();
+  var markers = document.querySelectorAll('.week-marker');
+  for (var i = 0; i < markers.length; i++) {
+    var m = markers[i];
+    m.classList.remove('completed', 'current', 'future');
+    var weekNum = i + 1;
+    if (cw > 0) {
+      if (weekNum < cw) m.classList.add('completed');
+      else if (weekNum === cw) m.classList.add('current');
+      else m.classList.add('future');
+    }
+    if (isWeekComplete(i)) m.classList.add('completed');
+  }
+}
+
+function isWeekComplete(weekIdx) {
+  for (var d = 0; d < 7; d++) {
+    if (!completedDays['w' + weekIdx + 'd' + d]) return false;
+  }
+  return true;
+}
+
+function updateTrailProgress() {
+  var trailFill = document.getElementById('trailFill');
+  var totalLen = trailFill.getTotalLength ? trailFill.getTotalLength() : 2000;
+  trailFill.style.strokeDasharray = totalLen;
+
+  var completedWeeks = 0;
+  for (var w = 0; w < 12; w++) {
+    if (isWeekComplete(w)) completedWeeks++;
+  }
+  var pct = completedWeeks / 12;
+  var offset = totalLen * (1 - pct);
+  trailFill.style.strokeDashoffset = offset;
+}
+
+function updateProgressBar() {
+  var totalDays = 84;
+  var done = 0;
+  for (var w = 0; w < 12; w++) {
+    for (var d = 0; d < 7; d++) {
+      if (completedDays['w' + w + 'd' + d]) done++;
+    }
+  }
+  var pct = Math.round((done / totalDays) * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = done + ' / ' + totalDays + ' days \u2014 ' + pct + '%';
+}
+
+// ═══════════════════════════════════════════════════════════
+// WEEK PANEL - uses safe DOM methods only
+// ═══════════════════════════════════════════════════════════
+
+function openWeek(weekIdx) {
+  selectedWeek = weekIdx;
+  var week = PLAN[weekIdx];
+  var panel = document.getElementById('weekPanel');
+
+  document.getElementById('panelWeekNum').textContent = weekIdx === 11 ? 'Week 12 \u2014 Race Week!' : 'Week ' + week.week;
+  var phaseEl = document.getElementById('panelPhase');
+  phaseEl.textContent = week.phase;
+  phaseEl.className = 'week-phase ' + week.phaseClass;
+  document.getElementById('panelSummary').textContent = week.summary;
+
+  var grid = document.getElementById('daysGrid');
+  // Clear grid safely
+  while (grid.firstChild) grid.removeChild(grid.firstChild);
+
+  for (var di = 0; di < week.days.length; di++) {
+    (function(dayIdx) {
+      var day = week.days[dayIdx];
+      var key = 'w' + weekIdx + 'd' + dayIdx;
+      var isChecked = !!completedDays[key];
+
+      var card = document.createElement('div');
+      card.className = 'day-card' + (isChecked ? ' completed-day' : '');
+      card.setAttribute('data-key', key);
+
+      // Build header
+      var header = document.createElement('div');
+      header.className = 'day-card-header';
+
+      var check = document.createElement('div');
+      check.className = 'day-check' + (isChecked ? ' checked' : '');
+      check.addEventListener('click', function(e) {
+        e.stopPropagation();
+        toggleDay(key, check, card);
+      });
+
+      var dayName = document.createElement('span');
+      dayName.className = 'day-name';
+      dayName.textContent = day.day;
+
+      var badge = document.createElement('span');
+      badge.className = 'day-type-badge ' + day.badge;
+      badge.textContent = day.type;
+
+      var summarySpan = document.createElement('span');
+      summarySpan.className = 'day-summary';
+      summarySpan.textContent = day.summary;
+
+      var arrow = document.createElement('span');
+      arrow.className = 'expand-arrow';
+      arrow.textContent = '\u25BC';
+
+      header.appendChild(check);
+      header.appendChild(dayName);
+      header.appendChild(badge);
+      header.appendChild(summarySpan);
+      header.appendChild(arrow);
+
+      header.addEventListener('click', function(e) {
+        if (e.target === check || e.target.classList.contains('day-check')) return;
+        card.classList.toggle('expanded');
+      });
+
+      // Build details
+      var details = document.createElement('div');
+      details.className = 'day-card-details';
+
+      for (var ni = 0; ni < day.notes.length; ni++) {
+        var p = document.createElement('p');
+        p.textContent = day.notes[ni];
+        details.appendChild(p);
+      }
+
+      if (day.strength) {
+        var tag = document.createElement('span');
+        tag.className = 'strength-tag';
+        tag.textContent = day.strength;
+        details.appendChild(tag);
+      }
+
+      card.appendChild(header);
+      card.appendChild(details);
+      grid.appendChild(card);
+    })(di);
+  }
+
+  panel.classList.add('open');
+
+  setTimeout(function() {
+    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 50);
+}
+
+function closePanel() {
+  document.getElementById('weekPanel').classList.remove('open');
+  selectedWeek = null;
+}
+
+function toggleDay(key, checkEl, cardEl) {
+  completedDays[key] = !completedDays[key];
+  checkEl.classList.toggle('checked');
+  cardEl.classList.toggle('completed-day');
+  localStorage.setItem('champion-plan-completed', JSON.stringify(completedDays));
+  updateState();
+}
+
+// ═══════════════════════════════════════════════════════════
+// GO
+// ═══════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', init);
+</script>
+
+</body>
+</html>
