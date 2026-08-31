@@ -19,6 +19,10 @@ print(json.dumps(s['components']['schemas']['GeneralJournalEntryPostMessage'], i
 
 ---
 
+**Continuing this work in a new session with the Hub code to hand?** Start at
+[HANDOFF.md](HANDOFF.md) — it says what was verified, what wasn't, and the
+checklists to run against real code.
+
 ## Where to look
 
 | Question | File |
