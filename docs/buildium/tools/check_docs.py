@@ -48,9 +48,14 @@ def spec_index():
 
 
 def docs():
-    for name in sorted(os.listdir(BUILDIUM)):
-        if name.endswith(".md"):
-            yield os.path.join(BUILDIUM, name)
+    """Every prose doc: the top-level guides plus reviews/. Skips reference/,
+    which is generated from the spec and true by construction."""
+    for directory in (BUILDIUM, os.path.join(BUILDIUM, "reviews")):
+        if not os.path.isdir(directory):
+            continue
+        for name in sorted(os.listdir(directory)):
+            if name.endswith(".md"):
+                yield os.path.join(directory, name)
 
 
 def main():

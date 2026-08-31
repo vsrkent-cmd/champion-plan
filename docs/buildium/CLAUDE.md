@@ -30,6 +30,7 @@ print(json.dumps(s['components']['schemas']['GeneralJournalEntryPostMessage'], i
 | Properties, units, leases, tenants, tasks, vendors | [05-domain-model.md](05-domain-model.md) |
 | How do I write this in code? | [06-integration-patterns.md](06-integration-patterns.md) · [examples/buildium_client.py](examples/buildium_client.py) |
 | What's going to bite me? | [07-gotchas.md](07-gotchas.md) — **read this one before your first write** |
+| How do our core accounting modules hold up? | [08-module-reviews.md](08-module-reviews.md) + [reviews/](reviews/) — GL, owner reports, payment allocation |
 | Exact fields, enums, permissions for one endpoint | [reference/](reference/) (generated; see below) |
 
 `reference/` is produced by `python3 docs/buildium/tools/gen_reference.py`
