@@ -56,9 +56,10 @@ repeated keys anyway: it is what the contract actually specifies, and it is
 what `requests` produces for free from a list
 (`params={"glaccountids": [12, 13]}`).
 
-Watch the URL length when the array is large. A few hundred GL account ids will
-push a query string past the ~4 KB many stacks impose; chunk the ids and merge
-the results rather than discovering the ceiling in production.
+Watch the URL length when the array is large. Buildium caps the query string at
+**4096 characters and returns a 500 past it** `[web-sourced]` — a few hundred GL
+account ids will get you there. Chunk the ids and merge the results rather than
+discovering the ceiling in production.
 
 ### Never send `None`
 

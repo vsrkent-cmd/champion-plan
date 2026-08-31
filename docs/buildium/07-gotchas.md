@@ -233,7 +233,11 @@ despite `429` being declared on zero of the 410 operations `[web-sourced]`.
 ## No webhooks in the API contract
 
 There is no webhook, subscription, or event endpoint among the 261 paths.
-Change detection is polling `lastupdatedfrom`/`lastupdatedto` — available on
+Buildium is reported to offer webhooks configured in the UI (Settings →
+Developer Tools), unordered and occasionally duplicated `[web-sourced — not in
+the spec, not manageable through the API, confirm against the live developer
+portal before relying on it]`. What the API itself supports for
+change detection is polling `lastupdatedfrom`/`lastupdatedto` — available on
 just **19** collection endpoints, plus `updateddatetimefrom` on 13 notes
 endpoints. Bank transactions, bills, lease transactions, deposits and checks
 have no incremental filter at all; re-pull a moving window for those.
