@@ -110,11 +110,11 @@ const TESTS = [
 ];
 
 const $ = id => document.getElementById(id);
-let device=null, lines=[], last={A:"",B:""}, rawLines=[];
+let device=null, lines=[], last={A:"",B:""}, rawLines=[], msgCount=0;
 const hex = dv => [...new Uint8Array(dv.buffer,dv.byteOffset,dv.byteLength)].map(b=>b.toString(16).padStart(2,"0")).join(" ");
 function stamp(){ return new Date().toISOString().slice(11,23); }
 function log(s){ lines.push(`${stamp()}  ${s}`); $("log").textContent=lines.filter(l=>!l.includes("◀")).slice(-200).join("\n"); $("log").scrollTop=1e9; }
-function raw(tag, h){ if (last[tag]===h) return; last[tag]=h; lines.push(`${stamp()}  ◀ ${tag}: ${h}`); }
+function raw(tag, h){ msgCount++; if (last[tag]===h) return; last[tag]=h; lines.push(`${stamp()}  ◀ ${tag}: ${h}`); }
 function setStatus(t,c=""){ $("status").textContent=t; $("status").className="status "+c; }
 
 function onA(dv){
@@ -150,9 +150,12 @@ function onB(dv){
 if (!navigator.bluetooth) { $("unsupported").hidden=false; $("connect").disabled=true; }
 
 $("connect").onclick = async () => {
+  device = null;
   try {
     setStatus("Choose the chair (SUPERPI-W1)…","warn");
-    device = await navigator.bluetooth.requestDevice({ filters:[{namePrefix:"SUPERPI"}], optionalServices:[SVC] });
+    // The advertised name can differ from the chair's internal name, so list every nearby device.
+    device = await navigator.bluetooth.requestDevice({ acceptAllDevices:true, optionalServices:[SVC] });
+    log(`Picked "${device.name || "(no name)"}"`);
     device.addEventListener("gattserverdisconnected", () => { setStatus("Disconnected — tap Connect to reconnect","bad"); log("— disconnected —"); $("connect").disabled=false; $("disconnect").disabled=true; });
     setStatus("Connecting…","warn");
     const server = await device.gatt.connect();
@@ -165,10 +168,15 @@ $("connect").onclick = async () => {
       b.addEventListener("characteristicvaluechanged", e=>onB(e.target.value));
       await b.startNotifications();
     } catch(e){ log("Message B not available: "+e.message); }
-    setStatus(`Connected to ${device.name}`,"ok"); log(`Connected to ${device.name}`);
+    setStatus(`Connected to ${device.name || "chair"}, waiting for data…`,"warn"); log(`Connected to ${device.name}`);
+    const before = msgCount;
+    setTimeout(() => { if (!device.gatt.connected) return;
+      if (msgCount > before) setStatus(`Connected to ${device.name || "chair"}, receiving data`,"ok");
+      else { setStatus("Connected, but no data is arriving. Turn the chair off and on, then reconnect.","bad"); log("No data in first 3 seconds"); } }, 3000);
     $("connect").disabled=true; $("disconnect").disabled=false;
   } catch(e) {
-    if (e.name==="NotFoundError") setStatus("No chair picked. Is it switched on?","");
+    if (!device) { setStatus("No chair picked. Is it switched on?","warn"); log("Connect cancelled / no device picked"); }
+    else if (e.name==="NotFoundError") { setStatus("That device isn't the chair. Tap Connect and pick another one.","bad"); log("Wrong device: "+e.message); device?.gatt.connected && device.gatt.disconnect(); }
     else { setStatus("Couldn't connect: "+e.message,"bad"); log("Error: "+e.message); }
   }
 };
@@ -176,7 +184,10 @@ $("disconnect").onclick = () => device?.gatt.connected && device.gatt.disconnect
 
 TESTS.forEach((t,i) => {
   const b=document.createElement("button"); b.className="secondary"; b.textContent=`${i+1}. ${t}`;
-  b.onclick=()=>{ log(`### STEP ${i+1}: ${t}`); b.classList.add("done"); };
+  b.onclick=()=>{
+    if (!device?.gatt.connected) { alert("The chair isn't connected, so nothing would be recorded. Tap \"Connect to chair\" first and wait for the status to turn green."); return; }
+    log(`### STEP ${i+1}: ${t}`); b.classList.add("done");
+  };
   $("tests").appendChild(b);
 });
 $("clear").onclick = () => { lines=[]; $("log").textContent=""; document.querySelectorAll(".tests .done").forEach(b=>b.classList.remove("done")); };
