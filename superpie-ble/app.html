@@ -42,7 +42,7 @@
 <body>
 <main>
   <h1>W1 Dashboard</h1>
-  <p class="sub">Live readings from your Superpi W1. This app only listens to the chair; it never sends it commands. Items marked <span class="tag">guess</span> are decoded from your first log and still need confirming.</p>
+  <p class="sub">Live readings from your Superpi W1. This app only listens to the chair; it never sends it commands.</p>
 
   <div class="card" id="unsupported" hidden>
     <h2>This browser can't use Bluetooth</h2>
@@ -61,8 +61,8 @@
     <div class="grid">
       <div class="tile"><div class="k">Battery voltage</div><div class="v"><span id="volt">–</span> <span class="u">V</span></div><div class="h">Drops a little while the motor works</div></div>
       <div class="tile"><div class="k">Battery <span class="tag">estimate</span></div><div class="v"><span id="batt">–</span> <span class="u">%</span></div><div class="bar"><i id="battBar"></i></div><div class="h">About <span id="wh">–</span> Wh of 144 left. Worked out from the voltage while the motor is idle</div></div>
-      <div class="tile"><div class="k">Speed <span class="tag">units?</span></div><div class="v"><span id="speed">–</span> <span class="u">mph</span></div><div class="h">raw <span id="speedRaw">–</span>, highest seen <span id="speedMax">0</span>. Assumes 0.1 km/h steps</div></div>
-      <div class="tile"><div class="k">Motor load <span class="tag">guess</span></div><div class="v"><span id="load">–</span></div><div class="bar"><i id="loadBar"></i></div></div>
+      <div class="tile"><div class="k">Speed</div><div class="v"><span id="speed">–</span> <span class="u">mph</span></div><div class="h"><span id="kmh">–</span> km/h · top this trip <span id="speedMax">0.0</span> mph</div></div>
+      <div class="tile"><div class="k">Motor effort <span class="tag">relative</span></div><div class="v"><span id="load">–</span></div><div class="bar"><i id="loadBar"></i></div></div>
       <div class="tile"><div class="k">Mode</div><div class="v" id="mode" style="font-size:1.3rem">–</div><div class="h">Your mode number, as the chair counts them</div></div>
       <div class="tile"><div class="k">Joystick speed setting</div><div class="v"><span id="spdset">–</span> <span class="u">of 5</span></div><div class="bar"><i id="spdsetBar"></i></div></div>
       <div class="tile"><div class="k">Level button <span class="tag">meaning?</span></div><div class="v"><span id="level">–</span> <span class="u">of 5</span></div><div class="h">Changes with the level button</div></div>
@@ -71,14 +71,11 @@
     </div>
   </div>
 
-  <div class="card">
-    <h2>Last round</h2>
-    <p class="note">Connect, then tap each step <b>just before</b> you do it, and do it for about 5 seconds. Each tap puts a label in the log so the readings can be matched to what you did. When finished, tap <b>Save log</b> and send the file back.</p>
+  <details class="card">
+    <summary>Diagnostics: test steps and log</summary>
+    <p class="note">Only needed if something looks wrong. Connect, tap a step <b>just before</b> you do it, then tap <b>Save log</b>.</p>
     <div class="tests" id="tests"></div>
-  </div>
-
-  <div class="card">
-    <h2>Log</h2>
+    <h2 style="margin-top:14px">Log</h2>
     <pre id="log"></pre>
     <div class="row" style="margin-top:10px">
       <button id="save">Save log</button>
@@ -88,7 +85,7 @@
       <p class="note">Message A (FFF4):</p><pre id="rawA">–</pre>
       <p class="note">Message B (…5cb8):</p><pre id="rawB">–</pre>
     </details>
-  </div>
+  </details>
 </main>
 
 <script>
@@ -154,9 +151,9 @@ function onB(dv){
   const u = new Uint8Array(dv.buffer,dv.byteOffset,dv.byteLength);
   if (u.length < 13 || u[0]!==0x3a || u[1]!==0xab) return;   // also skips the one-off "char1_ntf_data" text
   const h=hex(dv); $("rawB").textContent=h; raw("B",h);
-  $("speedRaw").textContent = u[3];
+  $("kmh").textContent = (u[3]/10).toFixed(1);   // chair reports speed in 0.1 km/h steps (60 = 6.0 km/h = 3.7 mph top speed)
   $("speed").textContent = (u[3]/10*0.6214).toFixed(1);
-  if (u[3] > speedMax) { speedMax = u[3]; $("speedMax").textContent = speedMax; }
+  if (u[3] > speedMax) { speedMax = u[3]; $("speedMax").textContent = (speedMax/10*0.6214).toFixed(1); }
 }
 
 if (!navigator.bluetooth) { $("unsupported").hidden=false; $("connect").disabled=true; }
