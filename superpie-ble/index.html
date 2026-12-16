@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W1 Bluetooth Explorer</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1b1f24; --muted:#5d6670; --line:#dde1e6; --accent:#1f6feb; --ok:#1a7f37; --warn:#9a6700; --bad:#cf222e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1216; --card:#171b21; --ink:#e6e9ed; --muted:#9aa4af; --line:#2a3038; --accent:#4c8dff; --ok:#3fb950; --warn:#d29922; --bad:#f85149; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:760px; margin:0 auto; padding:20px 16px 60px; }
+  h1 { font-size:1.4rem; margin:0 0 4px; }
+  h2 { font-size:1.05rem; margin:0 0 10px; }
+  p.sub { color:var(--muted); margin:0 0 18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+  button { font:inherit; font-weight:600; border:0; border-radius:10px; padding:14px 18px; background:var(--accent); color:#fff; cursor:pointer; min-height:48px; }
+  button.secondary { background:transparent; color:var(--accent); border:1px solid var(--line); }
+  button:disabled { opacity:.45; cursor:default; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .status { font-weight:600; }
+  .status.ok { color:var(--ok); } .status.bad { color:var(--bad); } .status.warn { color:var(--warn); }
+  .big { font-size:2.4rem; font-weight:700; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+  .stat { border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .stat .k { color:var(--muted); font-size:.85rem; } .stat .v { font-weight:600; word-break:break-word; }
+  details { border-top:1px solid var(--line); padding:8px 0; }
+  details:first-of-type { border-top:0; }
+  summary { cursor:pointer; font-weight:600; }
+  code, pre { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.85rem; }
+  .char { margin:8px 0 0 12px; padding:8px 10px; border-left:3px solid var(--line); }
+  .props { color:var(--muted); font-size:.85rem; }
+  pre#log { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:10px; max-height:320px; overflow:auto; white-space:pre-wrap; word-break:break-all; margin:0; }
+  input[type=text] { font:inherit; width:100%; padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); }
+  .note { color:var(--muted); font-size:.9rem; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>W1 Bluetooth Explorer</h1>
+  <p class="sub">Connects to your rollator wheelchair, shows what it reports, and records the data so a full app can be built for it. This tool only listens: it never sends commands to the chair.</p>
+
+  <div class="card" id="unsupported" hidden>
+    <h2>This browser can't use Bluetooth</h2>
+    <p>Open this page in <b>Chrome on an Android phone</b>, or Chrome / Edge on a Windows or Mac computer. On an iPhone, Safari can't do this; install the free <b>Bluefy</b> browser from the App Store and open the page there.</p>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <button id="connect">Connect to chair</button>
+      <button id="disconnect" class="secondary" disabled>Disconnect</button>
+    </div>
+    <p>Status: <span id="status" class="status">Not connected</span></p>
+    <p class="note">Turn the chair on first. When the list of devices pops up, pick the one that looks like the chair (it may have an odd name such as a string of letters and numbers). If you're not sure, try each one.</p>
+  </div>
+
+  <div class="card hidden" id="summary">
+    <h2>Chair</h2>
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <div class="card hidden" id="servicesCard">
+    <h2>What the chair offers</h2>
+    <div id="services"></div>
+  </div>
+
+  <div class="card">
+    <h2>Live data log</h2>
+    <p class="note">Leave this open while you use the chair: turn it on and off, change modes, drive a little, press buttons, let it charge. Every message the chair sends is written here. Afterwards, tap <b>Save log</b> and send the file back.</p>
+    <div class="row" style="margin-bottom:10px">
+      <input type="text" id="marker" placeholder="Type what you're doing, e.g. 'switched to walker mode'">
+      <button class="secondary" id="addMarker">Add note to log</button>
+    </div>
+    <pre id="log"></pre>
+    <div class="row" style="margin-top:10px">
+      <button id="save">Save log</button>
+      <button class="secondary" id="copy">Copy log</button>
+      <button class="secondary" id="clear">Clear</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Advanced</h2>
+    <p class="note">Browsers only show a device's data channels if the page asks for them by ID. This page already asks for the common ones. If a channel ID turns up later (from the chair's manual or a scan with an app such as nRF Connect), add it here, separated by commas, and connect again.</p>
+    <input type="text" id="extra" placeholder="e.g. 0000ffe0-0000-1000-8000-00805f9b34fb, fff0">
+  </div>
+</main>
+
+<script>
+// Service IDs the browser is allowed to open. Web Bluetooth hides any service not listed here.
+// Standard services plus the ones cheap Bluetooth modules in mobility devices commonly use.
+const KNOWN = {
+  "battery_service":"Battery", "device_information":"Device information", "generic_access":"Generic access",
+  "generic_attribute":"Generic attribute", "0000180a-0000-1000-8000-00805f9b34fb":"Device information",
+  "6e400001-b5a3-f393-e0a9-e50e24dcca9e":"Nordic UART (serial)",
+  "0000ffe0-0000-1000-8000-00805f9b34fb":"Serial module (FFE0)",
+  "0000fff0-0000-1000-8000-00805f9b34fb":"Vendor (FFF0)",
+  "0000ffb0-0000-1000-8000-00805f9b34fb":"Vendor (FFB0)",
+  "0000ffc0-0000-1000-8000-00805f9b34fb":"Vendor (FFC0)",
+  "0000ffd0-0000-1000-8000-00805f9b34fb":"Vendor (FFD0)",
+  "0000ff00-0000-1000-8000-00805f9b34fb":"Vendor (FF00)",
+  "0000ff10-0000-1000-8000-00805f9b34fb":"Vendor (FF10)",
+  "0000fee7-0000-1000-8000-00805f9b34fb":"Vendor (FEE7)",
+  "0000fe59-0000-1000-8000-00805f9b34fb":"Nordic DFU",
+  "0000ae00-0000-1000-8000-00805f9b34fb":"Vendor (AE00)",
+  "0000ae30-0000-1000-8000-00805f9b34fb":"Vendor (AE30)",
+  "0000af30-0000-1000-8000-00805f9b34fb":"Vendor (AF30)",
+  "0000ff12-0000-1000-8000-00805f9b34fb":"Vendor (FF12)",
+  "0000fd00-0000-1000-8000-00805f9b34fb":"Vendor (FD00)",
+  "49535343-fe7d-4ae5-8fa9-9fafd205e455":"Microchip serial",
+  "0000181c-0000-1000-8000-00805f9b34fb":"User data",
+  "00001816-0000-1000-8000-00805f9b34fb":"Cycling speed",
+  "0000fef5-0000-1000-8000-00805f9b34fb":"Vendor (FEF5)",
+  "f000ffc0-0451-4000-b000-000000000000":"TI firmware update",
+};
+const CHAR_NAMES = {
+  "00002a19-0000-1000-8000-00805f9b34fb":"Battery level", "00002a29-0000-1000-8000-00805f9b34fb":"Manufacturer",
+  "00002a24-0000-1000-8000-00805f9b34fb":"Model number", "00002a25-0000-1000-8000-00805f9b34fb":"Serial number",
+  "00002a26-0000-1000-8000-00805f9b34fb":"Firmware version", "00002a27-0000-1000-8000-00805f9b34fb":"Hardware version",
+  "00002a28-0000-1000-8000-00805f9b34fb":"Software version", "00002a00-0000-1000-8000-00805f9b34fb":"Device name",
+};
+const TEXT_CHARS = new Set(["00002a29","00002a24","00002a25","00002a26","00002a27","00002a28","00002a00"].map(s=>s+"-0000-1000-8000-00805f9b34fb"));
+
+const $ = id => document.getElementById(id);
+let device = null, logLines = [], snapshot = {};
+
+function setStatus(text, cls="") { const s=$("status"); s.textContent=text; s.className="status "+cls; }
+function hex(dv) { return [...new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength)].map(b=>b.toString(16).padStart(2,"0")).join(" "); }
+function ascii(dv) { return [...new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength)].map(b=>b>=32&&b<127?String.fromCharCode(b):".").join(""); }
+function short(uuid) { const m = uuid.match(/^0000([0-9a-f]{4})-0000-1000-8000-00805f9b34fb$/); return m ? m[1].toUpperCase() : uuid; }
+function log(line) {
+  const t = new Date().toISOString().slice(11,23);
+  logLines.push(`${t}  ${line}`);
+  const el=$("log"); el.textContent = logLines.slice(-500).join("\n"); el.scrollTop = el.scrollHeight;
+}
+function stat(k, v) {
+  const d=document.createElement("div"); d.className="stat";
+  d.innerHTML=`<div class="k"></div><div class="v"></div>`;
+  d.querySelector(".k").textContent=k; d.querySelector(".v").textContent=v;
+  $("stats").appendChild(d); $("summary").classList.remove("hidden"); return d.querySelector(".v");
+}
+function normalize(u) {
+  u = u.trim().toLowerCase(); if (!u) return null;
+  if (/^(0x)?[0-9a-f]{4}$/.test(u)) return "0000"+u.replace("0x","")+"-0000-1000-8000-00805f9b34fb";
+  if (/^(0x)?[0-9a-f]{8}$/.test(u)) return u.replace("0x","")+"-0000-1000-8000-00805f9b34fb";
+  return u;
+}
+
+if (!navigator.bluetooth) { $("unsupported").hidden=false; $("connect").disabled=true; }
+
+$("connect").onclick = async () => {
+  const extra = $("extra").value.split(",").map(normalize).filter(Boolean);
+  try {
+    setStatus("Choose the chair from the list…", "warn");
+    device = await navigator.bluetooth.requestDevice({ acceptAllDevices:true, optionalServices:[...Object.keys(KNOWN), ...extra] });
+    device.addEventListener("gattserverdisconnected", () => { setStatus("Disconnected", "bad"); log("— chair disconnected —"); $("connect").disabled=false; $("disconnect").disabled=true; });
+    log(`Selected device: "${device.name || "(no name)"}" id=${device.id}`);
+    setStatus("Connecting…", "warn");
+    const server = await device.gatt.connect();
+    setStatus(`Connected to ${device.name || "device"}`, "ok");
+    $("connect").disabled=true; $("disconnect").disabled=false;
+    $("stats").innerHTML=""; stat("Name", device.name || "(no name)");
+    snapshot = { name:device.name, id:device.id, time:new Date().toISOString(), services:[] };
+    await explore(server);
+  } catch (e) {
+    if (e.name === "NotFoundError") setStatus("No device picked", "");
+    else { setStatus("Couldn't connect: "+e.message, "bad"); log("Error: "+e.message); }
+  }
+};
+
+$("disconnect").onclick = () => { if (device?.gatt.connected) device.gatt.disconnect(); };
+
+async function explore(server) {
+  const box=$("services"); box.innerHTML=""; $("servicesCard").classList.remove("hidden");
+  let services = [];
+  try { services = await server.getPrimaryServices(); } catch (e) { log("Couldn't list services: "+e.message); }
+  if (!services.length) {
+    box.innerHTML = `<p>The chair connected but didn't share any data channels this page knows about. Please scan it with the free <b>nRF Connect</b> app and send a screenshot of the service list, so the right IDs can be added.</p>`;
+    log("No accessible services found.");
+    return;
+  }
+  log(`Found ${services.length} service(s).`);
+  for (const svc of services) {
+    const sname = KNOWN[svc.uuid] || KNOWN[short(svc.uuid)] || "Unknown";
+    const det=document.createElement("details"); det.open=true;
+    det.innerHTML=`<summary></summary>`; det.querySelector("summary").textContent=`${sname} — ${short(svc.uuid)}`;
+    box.appendChild(det);
+    const sRec = { uuid:svc.uuid, name:sname, characteristics:[] }; snapshot.services.push(sRec);
+    log(`Service ${short(svc.uuid)} (${sname})`);
+    let chars=[]; try { chars = await svc.getCharacteristics(); } catch (e) { log("  couldn't list characteristics: "+e.message); }
+    for (const ch of chars) {
+      const p=ch.properties;
+      const props=["read","write","writeWithoutResponse","notify","indicate"].filter(k=>p[k]);
+      const cname = CHAR_NAMES[ch.uuid] || "";
+      const div=document.createElement("div"); div.className="char";
+      div.innerHTML=`<div><code></code> <span class="cn"></span></div><div class="props"></div><div class="val"><code></code></div>`;
+      div.querySelector("code").textContent=short(ch.uuid); div.querySelector(".cn").textContent=cname;
+      div.querySelector(".props").textContent=props.join(", ");
+      det.appendChild(div);
+      const valEl = div.querySelector(".val code");
+      const cRec = { uuid:ch.uuid, name:cname, properties:props }; sRec.characteristics.push(cRec);
+      log(`  Characteristic ${short(ch.uuid)} ${cname} [${props.join(", ")}]`);
+      if (p.read) {
+        try {
+          const v = await ch.readValue(); cRec.value = hex(v);
+          if (TEXT_CHARS.has(ch.uuid)) { const s=new TextDecoder().decode(v); valEl.textContent=s; stat(cname, s); }
+          else if (ch.uuid.startsWith("00002a19")) { valEl.textContent=v.getUint8(0)+"%"; batteryEl = stat("Battery", v.getUint8(0)+"%"); }
+          else valEl.textContent=`${hex(v)}   "${ascii(v)}"`;
+          log(`    read: ${hex(v)}  "${ascii(v)}"`);
+        } catch (e) { valEl.textContent="(couldn't read)"; log("    read failed: "+e.message); }
+      }
+      if (p.notify || p.indicate) {
+        try {
+          ch.addEventListener("characteristicvaluechanged", ev => {
+            const v=ev.target.value;
+            valEl.textContent=`${hex(v)}   "${ascii(v)}"`;
+            if (ch.uuid.startsWith("00002a19") && batteryEl) batteryEl.textContent=v.getUint8(0)+"%";
+            log(`◀ ${short(ch.uuid)}: ${hex(v)}  "${ascii(v)}"`);
+          });
+          await ch.startNotifications();
+          log(`    listening for updates`);
+        } catch (e) { log("    couldn't subscribe: "+e.message); }
+      }
+    }
+  }
+  log("Setup done — now use the chair and watch for ◀ lines.");
+}
+let batteryEl = null;
+
+$("addMarker").onclick = () => { const m=$("marker").value.trim(); if (m) { log(`### NOTE: ${m}`); $("marker").value=""; } };
+$("marker").addEventListener("keydown", e => { if (e.key==="Enter") $("addMarker").click(); });
+$("clear").onclick = () => { logLines=[]; $("log").textContent=""; };
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText(logLines.join("\n")); $("copy").textContent="Copied"; setTimeout(()=>$("copy").textContent="Copy log",1500); } catch { alert("Couldn't copy; use Save log instead."); } };
+$("save").onclick = () => {
+  const body = "W1 Bluetooth Explorer log\n\n== Device snapshot ==\n" + JSON.stringify(snapshot, null, 2) + "\n\n== Log ==\n" + logLines.join("\n") + "\n";
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([body],{type:"text/plain"}));
+  a.download=`w1-ble-log-${new Date().toISOString().slice(0,19).replace(/[:T]/g,"-")}.txt`; a.click();
+};
+</script>
+</body>
+</html>
