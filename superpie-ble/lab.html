@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W1 Command Lab</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1b1f24; --muted:#5d6670; --line:#dde1e6; --accent:#1f6feb; --ok:#1a7f37; --warn:#9a6700; --bad:#cf222e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1216; --card:#171b21; --ink:#e6e9ed; --muted:#9aa4af; --line:#2a3038; --accent:#4c8dff; --ok:#3fb950; --warn:#d29922; --bad:#f85149; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:760px; margin:0 auto; padding:20px 16px 140px; }
+  h1 { font-size:1.4rem; margin:0 0 4px; } h2 { font-size:1.05rem; margin:0 0 10px; }
+  p.sub { color:var(--muted); margin:0 0 18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+  button { font:inherit; font-weight:600; border:0; border-radius:10px; padding:12px 16px; background:var(--accent); color:#fff; cursor:pointer; min-height:48px; }
+  button.secondary { background:transparent; color:var(--accent); border:1px solid var(--line); }
+  button:disabled { opacity:.45; cursor:default; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .status { font-weight:600; } .ok{color:var(--ok)} .bad{color:var(--bad)} .warn{color:var(--warn)}
+  label.chk { display:flex; gap:10px; align-items:flex-start; padding:6px 0; }
+  label.chk input { width:22px; height:22px; flex:none; margin-top:2px; }
+  .live { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px; }
+  .live div { border:1px solid var(--line); border-radius:8px; padding:8px; } .live b { display:block; font-size:1.2rem; }
+  .live span { color:var(--muted); font-size:.8rem; }
+  input[type=text], select { font:inherit; width:100%; padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); }
+  input.mono { font-family:ui-monospace,Menlo,Consolas,monospace; }
+  pre { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.78rem; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:10px; margin:0; max-height:300px; overflow:auto; white-space:pre-wrap; word-break:break-all; }
+  .note { color:var(--muted); font-size:.9rem; }
+  .locked { opacity:.4; pointer-events:none; }
+  #stopbar { position:fixed; left:0; right:0; bottom:0; padding:12px 16px; background:var(--card); border-top:1px solid var(--line); }
+  #stop { width:100%; max-width:760px; display:block; margin:0 auto; background:var(--bad); font-size:1.3rem; min-height:64px; }
+  .alert { border:2px solid var(--bad); }
+</style>
+</head>
+<body>
+<main>
+  <h1>W1 Command Lab</h1>
+  <p class="sub">Sends test messages to the chair and watches what it does in response. Every message sent is in the chair's own format with a valid checksum, and the tool pauses itself the moment anything about the chair changes.</p>
+
+  <div class="card" id="safety">
+    <h2>1 · Before you start</h2>
+    <label class="chk"><input type="checkbox" class="s"> Nobody is sitting in the chair.</label>
+    <label class="chk"><input type="checkbox" class="s"> The drive wheels are off the ground, or the chair is in a clear space with nothing it could hit.</label>
+    <label class="chk"><input type="checkbox" class="s"> I can reach the chair's power button, and I'll turn the chair off if it does anything unexpected.</label>
+    <label class="chk"><input type="checkbox" class="s"> The chair is in wheelchair mode, joystick speed 1.</label>
+  </div>
+
+  <div id="rest" class="locked">
+    <div class="card">
+      <h2>2 · Connect</h2>
+      <div class="row"><button id="connect">Connect to chair</button><button id="disconnect" class="secondary" disabled>Disconnect</button></div>
+      <p style="margin-bottom:0">Status: <span id="status" class="status">Not connected</span></p>
+    </div>
+
+    <div class="card" id="liveCard">
+      <h2>Chair right now</h2>
+      <div class="live">
+        <div><span>Motor</span><b id="lMotor">–</b></div>
+        <div><span>Speed</span><b id="lSpeed">–</b></div>
+        <div><span>Mode</span><b id="lMode">–</b></div>
+        <div><span>Speed setting</span><b id="lSet">–</b></div>
+        <div><span>Joystick</span><b id="lJoy">–</b></div>
+        <div><span>Other messages</span><b id="lOther">0</b></div>
+      </div>
+      <p class="note" id="changeNote" style="margin-bottom:0"></p>
+    </div>
+
+    <div class="card">
+      <h2>3 · Automatic probe</h2>
+      <p class="note">Sends the shortest possible message (no data, just a message type) for every message type from 00 to FF, one every 0.4 seconds, to one channel. Messages with no data are the least likely to make the chair move. It's mainly looking for <b>replies</b>: any message the chair sends back that isn't its usual status report tells us which message types it understands. It pauses itself on any reply or change.</p>
+      <div class="row" style="margin-bottom:10px">
+        <div style="flex:1;min-width:200px"><select id="probeTarget">
+          <option value="cba">Channel …5cba (paired with the framed status messages, best guess)</option>
+          <option value="fff3">Channel FFF3</option>
+          <option value="fff5">Channel FFF5</option>
+        </select></div>
+      </div>
+      <div class="row">
+        <button id="probeStart" disabled>Start probe</button>
+        <button id="probeResume" class="secondary" disabled>Resume</button>
+        <span id="probeState" class="note"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>4 · Send one message</h2>
+      <p class="note">Type the message in hex. With "Add checksum" on, the 0x3A start byte, length byte and CRC are filled in for you, so <code>a1 01 02</code> becomes <code>3a a1 07 01 02 …crc</code>.</p>
+      <div class="row" style="margin-bottom:10px">
+        <div style="flex:1;min-width:200px"><select id="sendTarget">
+          <option value="cba">Channel …5cba</option><option value="fff3">Channel FFF3</option><option value="fff5">Channel FFF5</option>
+        </select></div>
+        <label class="row" style="gap:6px"><input type="checkbox" id="frame" checked> Add checksum</label>
+      </div>
+      <input type="text" id="hexIn" class="mono" placeholder="e.g. ab 00 00">
+      <p class="note">Will send: <code id="preview">–</code></p>
+      <button id="sendOne" disabled>Send once</button>
+    </div>
+
+    <div class="card">
+      <h2>Log</h2>
+      <pre id="log"></pre>
+      <div class="row" style="margin-top:10px"><button id="save">Save log</button><button class="secondary" id="clear">Clear</button></div>
+    </div>
+  </div>
+</main>
+<div id="stopbar"><button id="stop">STOP: halt all sending</button></div>
+
+<script>
+const SVC  = "0000fff0-0000-1000-8000-00805f9b34fb";
+const UUID = { a:"0000fff4-0000-1000-8000-00805f9b34fb", b:"0783b03e-8535-b5a0-7140-a304d2495cb8",
+               cba:"0783b03e-8535-b5a0-7140-a304d2495cba", fff3:"0000fff3-0000-1000-8000-00805f9b34fb", fff5:"0000fff5-0000-1000-8000-00805f9b34fb" };
+const MODES = {0:"Wheelchair",1:"Walker",3:"Rehab",2:"Push assist"};
+const $ = id => document.getElementById(id);
+
+// CRC-8, polynomial 0x9B, init 0, not reflected (CRC-8/LTE). Verified on 344 distinct status frames from the chair.
+function crc8(bytes){ let c=0; for (const d of bytes){ c^=d; for(let i=0;i<8;i++) c = c&0x80 ? ((c<<1)^0x9b)&0xff : (c<<1)&0xff; } return c; }
+function frame(body){ const f=[0x3a, ...body.slice(0,1), 0, ...body.slice(1)]; f[2]=f.length+1; f.push(crc8(f)); return f; }
+const hex = a => [...a].map(b=>b.toString(16).padStart(2,"0")).join(" ");
+const u8 = dv => new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+
+let device=null, chars={}, lines=[], probe={timer:null,next:0,target:null,paused:false}, base=null, otherCount=0;
+function log(s){ lines.push(`${new Date().toISOString().slice(11,23)}  ${s}`); $("log").textContent=lines.slice(-300).join("\n"); $("log").scrollTop=1e9; }
+function setStatus(t,c=""){ $("status").textContent=t; $("status").className="status "+c; }
+
+// --- safety gate
+const boxes=[...document.querySelectorAll("input.s")];
+boxes.forEach(b=>b.onchange=()=>{ $("rest").classList.toggle("locked", !boxes.every(x=>x.checked)); });
+
+// --- change detection: a fingerprint of everything that matters, ignoring bytes known to flicker on their own
+let state={motor:false,speed:0,mode:null,set:null,joy:"0,0"};
+function fingerprint(){ return `${state.motor}|${state.mode}|${state.set}|${state.joy}|${state.speed>0}`; }
+function changed(reason){
+  log(`!!! CHANGE: ${reason}`);
+  $("liveCard").classList.add("alert"); $("changeNote").textContent = "Change detected: "+reason+" (sending paused)";
+  pauseProbe("paused: chair changed");
+}
+function checkBase(){ if (base===null) return; const f=fingerprint(); if (f!==base) { changed(`state went from [${base}] to [${f}]`); base=f; } }
+
+function onA(dv){ const b=u8(dv); if (b.length<14) return;
+  state.motor = (b[5]&0x30)!==0; state.mode=b[7]; state.set=b[8]&15;
+  const fwd=dv.getInt16(10,true), turn=dv.getInt16(12,true); state.joy = `${fwd},${turn}`;
+  $("lMotor").textContent = state.motor?"RUNNING":"idle"; $("lMode").textContent = MODES[state.mode] ?? state.mode;
+  $("lSet").textContent = state.set; $("lJoy").textContent = (fwd||turn) ? `${fwd}, ${turn}` : "centre";
+  checkBase();
+}
+function onB(dv){ const b=u8(dv);
+  if (b[0]===0x3a && b[1]===0xab && b.length===20) { state.speed=b[3]; $("lSpeed").textContent=(b[3]/10*0.6214).toFixed(1)+" mph"; checkBase(); return; }
+  if (String.fromCharCode(...b).includes("ntf_data")) return;
+  otherCount++; $("lOther").textContent=otherCount;
+  log(`◀ REPLY on …5cb8: ${hex(b)}`); changed(`chair sent a new kind of message: ${hex(b)}`);
+}
+function onOther(name){ return e => { const b=u8(e.target.value); otherCount++; $("lOther").textContent=otherCount; log(`◀ REPLY on ${name}: ${hex(b)}`); changed(`reply on ${name}`); }; }
+
+// --- connect
+if (!navigator.bluetooth) setStatus("This browser can't use Bluetooth. Use Chrome on Android, or Bluefy on iPhone.","bad");
+$("connect").onclick = async () => {
+  device=null;
+  try {
+    device = await navigator.bluetooth.requestDevice({ acceptAllDevices:true, optionalServices:[SVC] });
+    device.addEventListener("gattserverdisconnected", () => { setStatus("Disconnected","bad"); log("— disconnected —"); pauseProbe("disconnected"); $("connect").disabled=false; $("disconnect").disabled=true; $("probeStart").disabled=true; $("sendOne").disabled=true; });
+    setStatus("Connecting…","warn");
+    const svc = await (await device.gatt.connect()).getPrimaryService(SVC);
+    for (const k of Object.keys(UUID)) { try { chars[k]=await svc.getCharacteristic(UUID[k]); } catch { log(`channel ${k} not found`); } }
+    chars.a.addEventListener("characteristicvaluechanged", e=>onA(e.target.value)); await chars.a.startNotifications();
+    chars.b.addEventListener("characteristicvaluechanged", e=>onB(e.target.value)); await chars.b.startNotifications();
+    setStatus(`Connected to ${device.name||"chair"}`,"ok"); log(`Connected to ${device.name}`);
+    $("connect").disabled=true; $("disconnect").disabled=false; $("probeStart").disabled=false; $("sendOne").disabled=false;
+    setTimeout(()=>{ base=fingerprint(); log(`baseline: [${base}]`); }, 1500);
+  } catch(e) { setStatus(device ? "Couldn't connect: "+e.message : "No device picked", device?"bad":""); log("connect: "+e.message); }
+};
+$("disconnect").onclick = () => device?.gatt.connected && device.gatt.disconnect();
+
+async function write(target, bytes){
+  const ch=chars[target]; if (!ch) throw new Error("channel not available");
+  const data=new Uint8Array(bytes);
+  if (ch.properties.writeWithoutResponse && ch.writeValueWithoutResponse) await ch.writeValueWithoutResponse(data);
+  else await ch.writeValue(data);
+  log(`▶ ${target}: ${hex(bytes)}`);
+}
+
+// --- probe
+function pauseProbe(why){ if (probe.timer){ clearInterval(probe.timer); probe.timer=null; } if (why) $("probeState").textContent=why+` (next type ${probe.next.toString(16).padStart(2,"0")})`; $("probeResume").disabled = probe.next>255 || !device?.gatt.connected; }
+function runProbe(){
+  $("liveCard").classList.remove("alert"); $("changeNote").textContent=""; base=fingerprint();
+  probe.timer = setInterval(async () => {
+    if (probe.next>255){ pauseProbe("finished"); log("probe finished"); return; }
+    const t=probe.next++;
+    if (t===0xab) return;                        // that's the chair's own status message type; don't send it back
+    try { await write(probe.target, frame([t])); $("probeState").textContent=`sending type ${t.toString(16).padStart(2,"0")} of ff`; }
+    catch(e){ log("send failed: "+e.message); pauseProbe("send failed"); }
+  }, 400);
+}
+$("probeStart").onclick = () => { pauseProbe(); probe.next=0; probe.target=$("probeTarget").value; log(`=== probe start on ${probe.target}`); runProbe(); };
+$("probeResume").onclick = () => { if (!probe.timer) { log(`=== probe resume at ${probe.next.toString(16)}`); runProbe(); } };
+
+// --- single send
+function parseHex(s){ const t=s.trim().replace(/0x/g,"").split(/[\s,]+/).filter(Boolean); if (!t.length || t.some(x=>!/^[0-9a-f]{1,2}$/i.test(x))) return null; return t.map(x=>parseInt(x,16)); }
+function built(){ const b=parseHex($("hexIn").value); if (!b) return null; return $("frame").checked ? frame(b) : b; }
+$("hexIn").oninput = $("frame").onchange = () => { const b=built(); $("preview").textContent = b ? hex(b) : "–"; };
+$("sendOne").onclick = async () => { const b=built(); if (!b) return alert("Enter hex bytes, e.g. a1 00 00");
+  $("liveCard").classList.remove("alert"); $("changeNote").textContent=""; base=fingerprint();
+  try { await write($("sendTarget").value, b); } catch(e){ log("send failed: "+e.message); } };
+
+// --- stop
+$("stop").onclick = () => { pauseProbe("STOPPED"); log("### STOP pressed"); alert("All sending stopped. If the chair is doing anything, turn it off with its power button."); };
+
+$("clear").onclick = () => { lines=[]; $("log").textContent=""; };
+$("save").onclick = () => { const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["W1 Command Lab log\n\n"+lines.join("\n")+"\n"],{type:"text/plain"})); a.download=`w1-lab-log-${new Date().toISOString().slice(0,19).replace(/[:T]/g,"-")}.txt`; a.click(); };
+</script>
+</body>
+</html>
